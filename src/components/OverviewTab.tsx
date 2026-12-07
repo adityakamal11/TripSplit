@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, History, MapPin, Receipt, Target, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { ArrowRight, History, Target } from "lucide-react";
 import { useMemo, useState } from "react";
 import { daysBetween } from "@/lib/analytics";
 import { formatDay, formatLocalDateTime, formatMoney, timeAgo, tripDayNumber } from "@/lib/format";
@@ -35,54 +35,73 @@ export function OverviewTab() {
   const dayNo = tripDayNumber(trip.startDate, today);
   const tripDays = days.length;
 
+  const nowTransfers = useMemo(() => settle(computeBalances(state.members, expenses)), [state.members, expenses]);
+  const listNames = (ids: string[]) => {
+    const n = ids.map((id) => members.get(id)?.name ?? "Someone");
+    return n.length <= 1 ? n.join("") : `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`;
+  };
+  const owesMe = nowTransfers.filter((t) => t.to === me.id).map((t) => t.from);
+  const iOwe = nowTransfers.filter((t) => t.from === me.id).map((t) => t.to);
+  const position =
+    myNet > 0
+      ? { lead: `${listNames(owesMe)} ${owesMe.length === 1 ? "owes" : "owe"} you`, tail: "You've paid more than your share so far." }
+      : myNet < 0
+        ? { lead: `You owe ${listNames(iOwe)}`, tail: "You've used more than you've paid for so far." }
+        : { lead: "Your balance", tail: "You've paid exactly your share. Nobody owes you and you owe nobody." };
+
   return (
     <div className="grid gap-4 lg:grid-cols-3">
-      <div className="grid grid-cols-2 gap-3 lg:col-span-3 lg:grid-cols-4">
-        <Stat icon={Wallet} label="Group spend" value={formatMoney(total, cur)} sub={todayTotal ? `${formatMoney(todayTotal, cur)} today` : `${spending.length} expenses`} />
-        <Stat icon={Receipt} label="Your share" value={formatMoney(myShare, cur)} sub="what you've consumed" />
-        <Stat
-          icon={myNet >= 0 ? TrendingUp : TrendingDown}
-          label="Your balance"
-          value={myNet === 0 ? "Settled" : formatMoney(Math.abs(myNet), cur)}
-          sub={myNet > 0 ? "you are owed" : myNet < 0 ? "you owe" : "nothing owed"}
-          tone={myNet > 0 ? "pos" : myNet < 0 ? "neg" : undefined}
-        />
-        <Stat
-          icon={MapPin}
-          label={dayNo >= 1 && dayNo <= tripDays ? `Day ${dayNo} of ${tripDays}` : dayNo < 1 ? "Starts in" : "Trip ended"}
-          value={dayNo < 1 ? `${1 - dayNo} day${1 - dayNo === 1 ? "" : "s"}` : nextIdx >= 0 ? stops[nextIdx].name : stops[stops.length - 1]?.name ?? "-"}
-          sub={dayNo < 1 ? formatDay(trip.startDate, true) : nextIdx >= 0 ? (nextIdx === 0 ? "starting point" : "current / next stop") : "final stop"}
-        />
-      </div>
-
-      {trip.budget && (
-        <div className="card p-4 lg:col-span-3">
-          <div className="flex items-center justify-between text-sm">
-            <span className="flex items-center gap-2 font-semibold text-slate-700">
-              <Target className="h-4 w-4 text-brand-600" /> Budget
-            </span>
-            <span className="text-slate-600">
-              {formatMoney(total, cur)} of {formatMoney(trip.budget, cur)}
-            </span>
-          </div>
-          <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100">
-            <div
-              className={cx("h-full rounded-full transition-all", total > trip.budget ? "bg-rose-500" : total > trip.budget * 0.85 ? "bg-amber-500" : "bg-brand-500")}
-              style={{ width: `${Math.min(100, (total / trip.budget) * 100)}%` }}
-            />
-          </div>
-          <p className="mt-1.5 text-xs text-slate-500">
-            {total > trip.budget
-              ? `Over budget by ${formatMoney(total - trip.budget, cur)}.`
-              : `${formatMoney(trip.budget - total, cur)} left · about ${formatMoney(Math.round((trip.budget - total) / Math.max(1, state.members.filter((m) => !m.leftAt).length)), cur)} per active person.`}
+      <section className="card overflow-hidden lg:col-span-3">
+        <div className="p-5 sm:p-7">
+          <p className="text-sm text-slate-600">{position.lead}</p>
+          <p
+            className={cx(
+              "display-wide mt-1 text-4xl leading-none font-bold tabular-nums sm:text-6xl",
+              myNet > 0 ? "text-pos" : myNet < 0 ? "text-neg" : "text-ink",
+            )}
+          >
+            {myNet === 0 ? "All square" : formatMoney(Math.abs(myNet), cur)}
           </p>
+          <p className="mt-2 text-sm text-slate-500">{position.tail}</p>
         </div>
-      )}
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-4 border-t border-ink/8 bg-paper/60 px-5 py-4 sm:grid-cols-3 sm:px-7">
+          <Fact label="Group spend" value={formatMoney(total, cur)} sub={todayTotal ? `${formatMoney(todayTotal, cur)} today` : `${spending.length} expenses`} />
+          <Fact label="Your share" value={formatMoney(myShare, cur)} sub="what you've used" />
+          <Fact
+            label={dayNo >= 1 && dayNo <= tripDays ? `Day ${dayNo} of ${tripDays}` : dayNo < 1 ? "Starts in" : "Trip ended"}
+            value={dayNo < 1 ? `${1 - dayNo} day${1 - dayNo === 1 ? "" : "s"}` : nextIdx >= 0 ? stops[nextIdx].name : stops[stops.length - 1]?.name ?? "-"}
+            sub={dayNo < 1 ? formatDay(trip.startDate, true) : nextIdx >= 0 ? (nextIdx === 0 ? "starting point" : "current or next stop") : "final stop"}
+          />
+        </dl>
+        {trip.budget && (
+          <div className="border-t border-ink/8 px-5 py-4 sm:px-7">
+            <div className="flex items-center justify-between gap-3 text-sm">
+              <span className="flex items-center gap-2 font-semibold">
+                <Target className="h-4 w-4 text-slate-500" /> Budget
+              </span>
+              <span className="text-slate-600 tabular-nums">
+                {formatMoney(total, cur)} of {formatMoney(trip.budget, cur)}
+              </span>
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-ink/8">
+              <div
+                className={cx("h-full rounded-full transition-all", total > trip.budget ? "bg-neg" : total > trip.budget * 0.85 ? "bg-accent-500" : "bg-brand-600")}
+                style={{ width: `${Math.min(100, (total / trip.budget) * 100)}%` }}
+              />
+            </div>
+            <p className="mt-1.5 text-xs text-slate-500">
+              {total > trip.budget
+                ? `Over budget by ${formatMoney(total - trip.budget, cur)}.`
+                : `${formatMoney(trip.budget - total, cur)} left, about ${formatMoney(Math.round((trip.budget - total) / Math.max(1, state.members.filter((m) => !m.leftAt).length)), cur)} per person still travelling.`}
+            </p>
+          </div>
+        )}
+      </section>
 
       <section className="card p-4 sm:p-5 lg:col-span-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-semibold">Live balances</h2>
+            <h2 className="display text-[17px] font-semibold">Live balances</h2>
             <p className="text-xs text-slate-500">Who is owed and who owes, {asOf === "now" ? "right now" : `at the end of ${formatDay(asOf)}`}.</p>
           </div>
           <select className="input !w-auto !py-1.5 text-sm" value={asOf} onChange={(e) => setAsOf(e.target.value)} aria-label="Balance as of">
@@ -107,10 +126,10 @@ export function OverviewTab() {
                     {m.id === me.id && <span className="text-slate-400"> (you)</span>}
                   </span>
                 </span>
-                <div className="relative h-3 rounded-full bg-slate-100">
-                  <div className="absolute top-0 left-1/2 h-full w-px bg-slate-300" />
+                <div className="relative h-2.5 rounded-full bg-ink/6">
+                  <div className="absolute -top-1 left-1/2 h-[calc(100%+8px)] w-px bg-ink/25" />
                   <div
-                    className={cx("absolute top-0 h-full rounded-full", b.net >= 0 ? "left-1/2 bg-emerald-500" : "right-1/2 bg-rose-500")}
+                    className={cx("absolute top-0 h-full rounded-full", b.net >= 0 ? "left-1/2 bg-pos" : "right-1/2 bg-neg")}
                     style={{ width: `${pct}%` }}
                   />
                 </div>
@@ -122,18 +141,18 @@ export function OverviewTab() {
           })}
         </ul>
         {transfers.length > 0 && (
-          <div className="mt-5 rounded-xl bg-slate-50 p-3">
-            <p className="text-xs font-semibold text-slate-500 uppercase">To settle {asOf === "now" ? "now" : "at that point"}</p>
+          <div className="mt-5 border-t border-dashed border-ink/20 pt-4">
+            <p className="text-sm font-semibold">Payments to settle {asOf === "now" ? "now" : "at that point"}</p>
             <ul className="mt-2 space-y-1.5 text-sm">
               {transfers.slice(0, 4).map((t, i) => (
                 <li key={i} className="flex items-center gap-2">
                   <b>{members.get(t.from)?.name}</b> <ArrowRight className="h-3.5 w-3.5 text-slate-400" /> <b>{members.get(t.to)?.name}</b>
-                  <span className="ml-auto font-semibold tabular-nums">{formatMoney(t.amount, cur)}</span>
+                  <span className="display ml-auto font-semibold tabular-nums">{formatMoney(t.amount, cur)}</span>
                 </li>
               ))}
             </ul>
-            <button className="mt-2 text-sm font-semibold text-brand-600" onClick={() => setTab("summary")}>
-              Full analysis & settle up →
+            <button className="mt-3 text-sm font-semibold text-brand-700 underline decoration-brand-200 underline-offset-4 hover:decoration-brand-600" onClick={() => setTab("summary")}>
+              See the full analysis and settle up
             </button>
           </div>
         )}
@@ -141,8 +160,8 @@ export function OverviewTab() {
 
       <section className="card p-4 sm:p-5">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold">Route</h2>
-          <button className="text-sm font-semibold text-brand-600" onClick={() => setTab("route")}>
+          <h2 className="display text-[17px] font-semibold">Route</h2>
+          <button className="text-sm font-semibold text-brand-700 hover:underline" onClick={() => setTab("route")}>
             Edit
           </button>
         </div>
@@ -152,9 +171,9 @@ export function OverviewTab() {
             const passed = nextIdx === -1 || i < nextIdx;
             return (
               <li key={s.id} className="relative pb-3 pl-6 last:pb-0">
-                {i < stops.length - 1 && <span className="absolute top-3 left-[7px] h-full w-0.5 bg-slate-200" />}
-                <span className={cx("absolute top-1 left-0 h-4 w-4 rounded-full border-2", passed ? "border-brand-600 bg-brand-600" : i === nextIdx ? "border-accent-500 bg-white" : "border-slate-300 bg-white")} />
-                <p className="text-sm font-medium">{s.name}</p>
+                {i < stops.length - 1 && <span className={cx("absolute top-3 left-[7px] h-full w-0.5", passed && i + 1 < (nextIdx === -1 ? stops.length : nextIdx + 1) ? "bg-brand-600" : "bg-ink/10")} />}
+                <span className={cx("absolute top-1 left-0 h-4 w-4 rounded-full border-2", passed ? "border-brand-600 bg-brand-600" : i === nextIdx ? "border-accent-500 bg-accent-500 ring-4 ring-accent-50" : "border-ink/25 bg-white")} />
+                <p className={cx("text-sm", i === nextIdx ? "font-bold" : "font-medium")}>{s.name}</p>
                 <p className="text-xs text-slate-500">{formatLocalDateTime(s.arriveAt ?? s.departAt) || "No time set"}</p>
                 {Mode && (
                   <p className="mt-1 flex items-center gap-1 text-xs text-slate-400">
@@ -168,7 +187,7 @@ export function OverviewTab() {
       </section>
 
       <section className="card p-4 sm:p-5 lg:col-span-3">
-        <h2 className="flex items-center gap-2 font-semibold">
+        <h2 className="display text-[17px] flex items-center gap-2 font-semibold">
           <History className="h-4 w-4 text-slate-400" /> Recent activity
         </h2>
         {activity.length === 0 ? (
@@ -192,26 +211,12 @@ export function OverviewTab() {
   );
 }
 
-function Stat({
-  icon: Icon,
-  label,
-  value,
-  sub,
-  tone,
-}: {
-  icon: typeof Wallet;
-  label: string;
-  value: string;
-  sub: string;
-  tone?: "pos" | "neg";
-}) {
+function Fact({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
-    <div className="card p-4">
-      <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-        <Icon className="h-3.5 w-3.5" /> {label}
-      </p>
-      <p className={cx("mt-1.5 truncate text-xl font-bold tabular-nums sm:text-2xl", tone === "pos" ? "text-pos" : tone === "neg" ? "text-neg" : "text-slate-900")}>{value}</p>
-      <p className="truncate text-xs text-slate-500">{sub}</p>
+    <div className="min-w-0 last:col-span-2 sm:last:col-span-1">
+      <dt className="text-[13px] text-slate-500">{label}</dt>
+      <dd className="display mt-0.5 truncate text-lg font-bold tabular-nums sm:text-xl">{value}</dd>
+      <dd className="truncate text-xs text-slate-500">{sub}</dd>
     </div>
   );
 }

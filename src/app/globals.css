@@ -1,23 +1,31 @@
 @import "tailwindcss";
 
-/* Design tokens: one brand colour (indigo), one accent (coral), a neutral slate scale,
-   8px spacing rhythm, 12-20px radii. */
+/* TripSplit design tokens.
+   Palette from the road in Rajasthan: Jodhpur blue (the brand), marigold (the one accent, reserved for
+   "add" actions and the current stop), navy ink for text, and a cool paper ground.
+   Money has its own pair: leaf green for "owed", madder red for "owes".
+   Type: Anybody (variable width) for display and numbers, Hanken Grotesk for reading.
+   Radii follow hierarchy: 18px panels, 12px controls, full pills for chips and people. */
 @theme {
-  --color-brand-50: #eef2ff;
-  --color-brand-100: #e0e7ff;
-  --color-brand-200: #c7d2fe;
-  --color-brand-500: #6366f1;
-  --color-brand-600: #4f46e5;
-  --color-brand-700: #4338ca;
-  --color-brand-900: #1e1b4b;
-  --color-accent-50: #fff7ed;
-  --color-accent-500: #f97316;
-  --color-accent-600: #ea580c;
-  --color-pos: #059669;
-  --color-neg: #e11d48;
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.06);
-  --shadow-pop: 0 10px 30px -10px rgb(30 27 75 / 0.35);
+  --color-brand-50: #eef2fb;
+  --color-brand-100: #dce4f7;
+  --color-brand-200: #bccbf0;
+  --color-brand-500: #4a6fc9;
+  --color-brand-600: #2d55b4;
+  --color-brand-700: #23449a;
+  --color-brand-900: #16213a;
+  --color-accent-50: #fff4dc;
+  --color-accent-500: #f4a51c;
+  --color-accent-600: #e5920a;
+  --color-accent-700: #8a5400;
+  --color-ink: #16213a;
+  --color-paper: #eef1f6;
+  --color-pos: #1c7c54;
+  --color-neg: #b8322a;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-anybody), var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --shadow-card: 0 0 0 1px rgb(22 33 58 / 0.07);
+  --shadow-pop: 0 18px 40px -18px rgb(22 33 58 / 0.45), 0 0 0 1px rgb(22 33 58 / 0.06);
 }
 
 @layer base {
@@ -25,7 +33,13 @@
     -webkit-tap-highlight-color: transparent;
   }
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-paper text-ink antialiased;
+    font-feature-settings: "ss01", "tnum" 0;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply text-ink;
   }
   input,
   select,
@@ -33,64 +47,123 @@
     @apply text-base sm:text-sm;
   }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-brand-500;
+    @apply outline-2 outline-offset-2 outline-brand-600;
   }
 }
 
+/* Display type: Anybody, slightly expanded. Used for trip names, places and money. */
+@utility display {
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 118;
+  letter-spacing: -0.015em;
+}
+@utility display-wide {
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 140;
+  letter-spacing: -0.02em;
+}
+@utility display-narrow {
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 80;
+  letter-spacing: -0.01em;
+}
+
 @utility card {
-    @apply rounded-2xl border border-slate-200/80 bg-white shadow-card;
-  }
+  @apply rounded-[18px] bg-white shadow-card;
+}
 
 @utility input {
-    @apply w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 placeholder:text-slate-400 transition focus:border-brand-500 focus:ring-4 focus:ring-brand-100 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500;
-  }
+  @apply w-full rounded-xl border border-slate-300/90 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 transition focus:border-brand-600 focus:ring-4 focus:ring-brand-100 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500;
+}
 
 @utility label {
-    @apply mb-1.5 block text-xs font-semibold tracking-wide text-slate-600 uppercase;
-  }
+  @apply mb-1.5 block text-[13px] font-semibold text-slate-600;
+}
 
 @utility btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition select-none disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.98];
-  }
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition select-none disabled:cursor-not-allowed disabled:opacity-50 active:translate-y-px;
+}
 
 @utility btn-primary {
-    @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700;
-  }
+  @apply btn bg-brand-600 text-white hover:bg-brand-700;
+}
 
+/* Marigold: only for adding things (expenses, the demo). Ink text keeps it readable. */
 @utility btn-accent {
-    @apply btn bg-accent-500 text-white shadow-sm hover:bg-accent-600;
-  }
+  @apply btn bg-accent-500 text-ink hover:bg-accent-600;
+}
 
 @utility btn-ghost {
-    @apply btn text-slate-700 hover:bg-slate-100;
-  }
+  @apply btn text-slate-700 hover:bg-ink/5;
+}
 
 @utility btn-outline {
-    @apply btn border border-slate-300 bg-white text-slate-800 hover:bg-slate-50;
-  }
+  @apply btn bg-white text-ink shadow-[inset_0_0_0_1px_rgb(22_33_58/0.16)] hover:bg-brand-50 hover:shadow-[inset_0_0_0_1px_rgb(45_85_180/0.35)];
+}
 
 @utility btn-danger {
-    @apply btn bg-rose-600 text-white hover:bg-rose-700;
-  }
+  @apply btn bg-neg text-white hover:brightness-95;
+}
 
 @utility chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition select-none;
-  }
+  @apply inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition select-none;
+}
 
 @utility chip-on {
-    @apply border-brand-600 bg-brand-600 text-white;
-  }
+  @apply border-ink bg-ink text-white;
+}
 
 @utility chip-off {
-    @apply border-slate-300 bg-white text-slate-700 hover:border-slate-400;
-  }
+  @apply border-slate-300 bg-white text-slate-700 hover:border-ink/40;
+}
 
 @utility badge {
-    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold;
-  }
+  @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold;
+}
 
 .skeleton {
-  @apply animate-pulse rounded-lg bg-slate-200/80;
+  @apply animate-pulse rounded-xl bg-slate-200/80;
+}
+
+/* The trip ticket: a rail-ticket strip with punched notches where the stub tears off. */
+.ticket {
+  --notch: 11px;
+  position: relative;
+  background: var(--color-brand-600);
+  color: white;
+  border-radius: 18px;
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at var(--tear, 100%) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at var(--tear, 100%) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at var(--tear, 100%) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle var(--notch) at var(--tear, 100%) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+}
+/* No punched notches: for tickets with no stub (join screen) or stacked stubs on phones. */
+.ticket-plain {
+  -webkit-mask: none;
+  mask: none;
+}
+@media (max-width: 639px) {
+  .ticket-plain-mobile {
+    -webkit-mask: none;
+    mask: none;
+  }
+}
+.ticket-perf {
+  background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.45) 50%, transparent 50%);
+  background-size: 1.5px 8px;
+  background-repeat: repeat-y;
+  background-position: center;
+  width: 1.5px;
+}
+/* Faint block-print pattern on the ticket, drawn from a Bagru-style dot-and-diamond repeat. */
+.ticket-print {
+  background-image:
+    radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.09) 1.6px, transparent 2px),
+    linear-gradient(45deg, transparent 46%, rgb(255 255 255 / 0.05) 46% 54%, transparent 54%),
+    linear-gradient(-45deg, transparent 46%, rgb(255 255 255 / 0.05) 46% 54%, transparent 54%);
+  background-size: 22px 22px;
 }
 
 @keyframes sheet-up {
@@ -116,6 +189,42 @@
 }
 .animate-fade {
   animation: fade-in 0.18s ease-out;
+}
+
+/* The one orchestrated moment: the route line draws itself on the home ticket. */
+@keyframes draw {
+  from {
+    stroke-dashoffset: var(--len, 600);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.route-draw {
+  stroke-dasharray: var(--len, 600);
+  animation: draw 1.6s cubic-bezier(0.6, 0, 0.2, 1) 0.2s both;
+}
+@keyframes pop {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.stop-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-draw,
+  .stop-pop,
+  .animate-sheet,
+  .animate-fade {
+    animation: none !important;
+  }
 }
 
 .pb-safe {

@@ -62,9 +62,9 @@ export function RouteTab() {
       <div className="lg:order-1">
         <div className="mb-3 flex items-center justify-between">
           <div>
-            <h2 className="font-semibold">Itinerary</h2>
+            <h2 className="display text-[17px] font-semibold">Itinerary</h2>
             <p className="text-xs text-slate-500">
-              {stops.length} stops · shared with everyone on the trip
+              {stops.length} stops, shared with everyone on the trip
             </p>
           </div>
           {!closed && (
@@ -94,7 +94,7 @@ export function RouteTab() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <h3 className="truncate font-semibold">{s.name}</h3>
-                        <span className="text-[11px] font-semibold tracking-wide text-slate-400 uppercase">
+                        <span className="text-xs text-slate-400">
                           {isFirst ? "Origin" : isLast ? "Destination" : `Stop ${i}`}
                         </span>
                       </div>
@@ -116,7 +116,7 @@ export function RouteTab() {
                     </div>
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-1 border-t border-slate-100 pt-2">
-                    <button className="btn-ghost h-8 px-2.5 text-xs text-accent-600" onClick={() => setIdeas(s)}>
+                    <button className="btn-ghost h-8 px-2.5 text-xs text-accent-700" onClick={() => setIdeas(s)}>
                       <Sparkles className="h-3.5 w-3.5" /> Ideas
                     </button>
                     {!closed && (

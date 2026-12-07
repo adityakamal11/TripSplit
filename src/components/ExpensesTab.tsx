@@ -37,7 +37,7 @@ export function ExpensesTab() {
           <Download className="h-4 w-4" /> CSV
         </button>
       </div>
-      <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+      <div className="-mx-3 mt-3 flex gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
         {(["all", "mine", ...CATEGORIES] as const).map((c) => (
           <button key={c} className={cx("chip shrink-0", cat === c ? "chip-on" : "chip-off")} onClick={() => setCat(c)}>
             {c === "all" ? "All" : c === "mine" ? "Involving me" : CATEGORY_META[c].label}

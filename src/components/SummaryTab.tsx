@@ -77,7 +77,7 @@ export function SummaryTab() {
       </div>
 
       <section className="card p-5">
-        <h2 className="font-semibold">Settlement plan</h2>
+        <h2 className="display text-[17px] font-semibold">Settlement plan</h2>
         <p className="text-sm text-slate-500">
           The fewest payments that settle everything ({a.settlement.length} {a.settlement.length === 1 ? "payment" : "payments"}). Circular debts are cancelled out.
         </p>
@@ -92,7 +92,7 @@ export function SummaryTab() {
               const to = members.get(t.to)!;
               const involved = t.from === me.id || t.to === me.id;
               return (
-                <li key={i} className={cx("flex flex-wrap items-center gap-3 rounded-2xl border p-3", involved ? "border-brand-200 bg-brand-50/60" : "border-slate-200")}>
+                <li key={i} className={cx("flex flex-wrap items-center gap-3 rounded-xl border p-3", involved ? "border-brand-200 bg-brand-50" : "border-ink/10")}>
                   <span className="flex items-center gap-2">
                     <Avatar name={from.name} color={from.color} size={30} />
                     <b className="text-sm">{from.id === me.id ? "You" : from.name}</b>
@@ -104,7 +104,7 @@ export function SummaryTab() {
                     <Avatar name={to.name} color={to.color} size={30} />
                     <b className="text-sm">{to.id === me.id ? "you" : to.name}</b>
                   </span>
-                  <span className="ml-auto text-lg font-bold tabular-nums">{formatMoney(t.amount, cur)}</span>
+                  <span className="display ml-auto text-lg font-bold tabular-nums">{formatMoney(t.amount, cur)}</span>
                   <button
                     className="btn-outline no-print h-8 px-3 text-xs"
                     onClick={() =>
@@ -144,7 +144,7 @@ export function SummaryTab() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="card p-5">
-          <h2 className="mb-4 font-semibold">Spending by category</h2>
+          <h2 className="display text-[17px] mb-4 font-semibold">Spending by category</h2>
           <Donut
             currency={cur}
             center={formatMoney(a.total, cur, { compact: true })}
@@ -152,19 +152,19 @@ export function SummaryTab() {
           />
         </section>
         <section className="card p-5">
-          <h2 className="mb-6 font-semibold">Day-wise spending</h2>
+          <h2 className="display text-[17px] mb-6 font-semibold">Day-wise spending</h2>
           <DayBars data={a.byDay} currency={cur} startDate={trip.startDate} />
         </section>
       </div>
 
       <section className="card p-5">
-        <h2 className="font-semibold">Paid vs. consumed</h2>
+        <h2 className="display text-[17px] font-semibold">Paid vs. consumed</h2>
         <p className="mb-4 text-sm text-slate-500">How much each person paid, compared with their actual share of what was spent.</p>
         <PaidVsConsumed currency={cur} rows={people.map((p) => ({ name: p.m.name, color: p.m.color, paid: p.paid, consumed: p.consumed }))} />
         <div className="mt-5 overflow-x-auto">
           <table className="w-full min-w-[28rem] text-sm">
             <thead>
-              <tr className="border-b border-slate-200 text-left text-xs text-slate-500 uppercase">
+              <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
                 <th className="py-2 font-semibold">Person</th>
                 <th className="py-2 text-right font-semibold">Paid</th>
                 <th className="py-2 text-right font-semibold">Consumed</th>
@@ -210,8 +210,8 @@ export function SummaryTab() {
 function Big({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="card p-4">
-      <p className="text-xs font-semibold text-slate-500">{label}</p>
-      <p className="mt-1 truncate text-xl font-bold tabular-nums sm:text-2xl">{value}</p>
+      <p className="text-[13px] text-slate-500">{label}</p>
+      <p className="display mt-1 truncate text-xl font-bold tabular-nums sm:text-2xl">{value}</p>
       {sub && <p className="truncate text-xs text-slate-500">{sub}</p>}
     </div>
   );

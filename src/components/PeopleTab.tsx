@@ -41,13 +41,13 @@ export function PeopleTab() {
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr] lg:items-start">
       <section className="card p-5">
-        <h2 className="flex items-center gap-2 font-semibold">
+        <h2 className="display text-[17px] flex items-center gap-2 font-semibold">
           <Link2 className="h-4 w-4 text-brand-600" /> Invite people
         </h2>
         <p className="mt-1 text-sm text-slate-500">Anyone with the link or code can join, even mid-trip. Their join time is recorded so they aren&apos;t charged for earlier expenses.</p>
-        <div className="mt-4 flex items-center justify-between rounded-2xl bg-brand-50 px-4 py-3">
-          <span className="text-xs font-semibold text-brand-700 uppercase">Join code</span>
-          <span className="font-mono text-2xl font-bold tracking-[0.25em] text-brand-900">{trip.code}</span>
+        <div className="mt-4 flex items-center justify-between rounded-xl bg-brand-50 px-4 py-3">
+          <span className="text-sm font-medium text-brand-700">Join code</span>
+          <span className="display-narrow text-2xl font-bold tracking-[0.18em] text-ink">{trip.code}</span>
         </div>
         <div className="mt-3 grid grid-cols-3 gap-2">
           <button className="btn-outline px-2" onClick={() => copy(url, "Link")}>
@@ -76,7 +76,7 @@ export function PeopleTab() {
       </section>
 
       <section className="card overflow-hidden">
-        <h2 className="border-b border-slate-100 px-5 py-4 font-semibold">
+        <h2 className="display text-[17px] border-b border-slate-100 px-5 py-4 font-semibold">
           {members.length} {members.length === 1 ? "person" : "people"} on this trip
         </h2>
         <ul className="divide-y divide-slate-100">

@@ -176,7 +176,7 @@ function TripAppInner({ code }: { code: string }) {
   if (loadError) {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
-        <h1 className="text-2xl font-bold text-brand-900">{loadError.status === 404 ? "Trip not found" : "Couldn't load this trip"}</h1>
+        <h1 className="display text-2xl font-bold">{loadError.status === 404 ? "Trip not found" : "Couldn't load this trip"}</h1>
         <p className="max-w-sm text-slate-600">{loadError.message}</p>
         <div className="flex gap-2">
           <button className="btn-outline" onClick={() => load(true)}>
@@ -198,9 +198,9 @@ function TripAppInner({ code }: { code: string }) {
     <Ctx.Provider value={ctx}>
       <div className="min-h-dvh pb-24 sm:pb-10">
         <TripHeader tab={tab} setTab={setTab} offline={offline} />
-        <main className="mx-auto max-w-5xl px-4 pt-4 sm:px-6">
+        <main className="mx-auto max-w-5xl px-3 pt-4 sm:px-6 sm:pt-6">
           {ctx.closed && tab !== "summary" && (
-            <button onClick={() => setTab("summary")} className="mb-4 flex w-full items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-left text-sm text-emerald-800">
+            <button onClick={() => setTab("summary")} className="mb-4 flex w-full items-center gap-3 rounded-[18px] bg-[#e3f3e8] p-3 text-left text-sm text-[#14532d]">
               <CheckCircle2 className="h-5 w-5 shrink-0" />
               <span>
                 <b>This trip is closed.</b> The final report and settlement are ready. Tap to view.
@@ -215,21 +215,22 @@ function TripAppInner({ code }: { code: string }) {
         </main>
         {showFab && (
           <button
-            className="btn-accent fixed right-4 bottom-20 z-30 h-14 rounded-2xl px-5 shadow-pop sm:right-8 sm:bottom-8"
+            className="btn-accent fixed right-4 bottom-20 z-30 h-14 rounded-full px-6 text-base shadow-pop sm:right-8 sm:bottom-8"
             onClick={() => setSheet({ expense: null })}
           >
             <Plus className="h-5 w-5" /> Add expense
           </button>
         )}
-        <nav className="pb-safe no-print fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur sm:hidden">
+        <nav className="pb-safe no-print fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-white/95 backdrop-blur sm:hidden">
           <div className="grid grid-cols-5">
             {TABS.map((t) => (
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
-                className={cx("flex flex-col items-center gap-0.5 pt-2 pb-1 text-[11px] font-medium", tab === t.id ? "text-brand-600" : "text-slate-500")}
+                className={cx("relative flex flex-col items-center gap-0.5 pt-2.5 pb-1 text-[11px] font-semibold", tab === t.id ? "text-ink" : "text-slate-500")}
                 aria-current={tab === t.id ? "page" : undefined}
               >
+                {tab === t.id && <span aria-hidden className="absolute top-0 h-[3px] w-8 rounded-b-full bg-ink" />}
                 <t.icon className="h-5 w-5" />
                 {t.label}
               </button>
@@ -242,10 +243,24 @@ function TripAppInner({ code }: { code: string }) {
   );
 }
 
+function RouteLine({ names, className }: { names: string[]; className?: string }) {
+  return (
+    <p className={cx("flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap", className)}>
+      {names.map((n, i) => (
+        <span key={i} className="flex shrink-0 items-center gap-2">
+          {i > 0 && <span aria-hidden className="h-px w-4 bg-current opacity-50 sm:w-6" />}
+          <span>{n}</span>
+        </span>
+      ))}
+    </p>
+  );
+}
+
 function TripHeader({ tab, setTab, offline }: { tab: Tab; setTab: (t: Tab) => void; offline: boolean }) {
   const { state, me, closed } = useTrip();
   const toast = useToast();
   const { trip, stops } = state;
+  const people = state.members.filter((m) => !m.leftAt).length;
   const share = async () => {
     const url = `${window.location.origin}/t/${trip.code}`;
     const text = `Join "${trip.name}" on TripSplit. Code: ${trip.code}`;
@@ -259,53 +274,66 @@ function TripHeader({ tab, setTab, offline }: { tab: Tab; setTab: (t: Tab) => vo
     toast("Invite link copied");
   };
   return (
-    <header className="no-print border-b border-slate-200 bg-white">
-      <div className="mx-auto max-w-5xl px-4 pt-3 sm:px-6">
-        <div className="flex items-center gap-3">
-          <Link href="/" className="btn-ghost -ml-2 h-9 w-9 !p-0 text-slate-500" aria-label="Home">
-            <ArrowLeft className="h-5 w-5" />
-          </Link>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <h1 className="truncate text-lg font-bold text-brand-900 sm:text-xl">{trip.name}</h1>
-              {closed && (
-                <span className="badge bg-slate-100 text-slate-600">
-                  <Lock className="h-3 w-3" /> Closed
-                </span>
-              )}
-              {trip.isDemo && <span className="badge bg-accent-50 text-accent-600">Demo</span>}
+    <header className="no-print">
+      <div className="mx-auto max-w-5xl px-3 pt-3 sm:px-6 sm:pt-5">
+        <div className="ticket ticket-print flex [--tear:calc(100%-96px)] sm:[--tear:calc(100%-176px)]">
+          <div className="flex min-w-0 flex-1 items-start gap-2 py-4 pr-3 pl-2 sm:gap-3 sm:py-6 sm:pr-6 sm:pl-4">
+            <Link href="/" className="btn -mt-0.5 h-9 w-9 shrink-0 !p-0 text-white/80 hover:bg-white/10 hover:text-white" aria-label="All trips">
+              <ArrowLeft className="h-5 w-5" />
+            </Link>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h1 className="display line-clamp-2 text-[22px] leading-tight font-bold text-white sm:display-wide sm:text-3xl">{trip.name}</h1>
+                {closed && (
+                  <span className="badge bg-white/15 text-white">
+                    <Lock className="h-3 w-3" /> Closed
+                  </span>
+                )}
+                {trip.isDemo && <span className="badge bg-accent-500 text-ink">Demo</span>}
+                {offline && (
+                  <span className="badge bg-white text-neg" title="Can't reach the server. Retrying...">
+                    <WifiOff className="h-3 w-3" /> Offline
+                  </span>
+                )}
+              </div>
+              <RouteLine
+                names={stops.map((s) => s.name)}
+                className="mt-2 text-sm font-medium text-white/90 [mask-image:linear-gradient(to_right,#000_85%,transparent)] sm:text-base"
+              />
+              <p className="mt-1 text-xs text-white/70 sm:text-sm">
+                {formatDay(trip.startDate)} to {formatDay(trip.endDate, true)}, {people} {people === 1 ? "person" : "people"}
+              </p>
             </div>
-            <p className="truncate text-xs text-slate-500 sm:text-sm">
-              {stops.map((s) => s.name).join(" → ")} · {formatDay(trip.startDate)} – {formatDay(trip.endDate, true)}
-            </p>
           </div>
-          {offline && (
-            <span className="badge bg-amber-50 text-amber-700" title="Can't reach the server. Retrying...">
-              <WifiOff className="h-3 w-3" /> Offline
-            </span>
-          )}
-          <button className="btn-outline h-9 px-3" onClick={share} title="Invite people">
-            <Share2 className="h-4 w-4" /> <span className="hidden sm:inline">Invite</span>
-          </button>
-          <button onClick={() => setTab("people")} className="hidden items-center gap-2 rounded-full sm:flex" title={`You are ${me.name}`}>
-            <Avatar name={me.name} color={me.color} size={34} />
-          </button>
+          <div aria-hidden className="ticket-perf my-3" />
+          <div className="flex w-[96px] shrink-0 flex-col items-center justify-center gap-2 px-2 py-4 sm:w-[176px] sm:gap-3 sm:px-4">
+            <div className="text-center">
+              <p className="text-[11px] text-white/70 sm:text-xs">Join code</p>
+              <p className="display-narrow text-base font-bold tracking-[0.12em] text-white sm:text-2xl">{trip.code}</p>
+            </div>
+            <button className="btn h-8 bg-white px-2.5 text-xs text-brand-700 hover:bg-brand-50 sm:h-9 sm:px-3 sm:text-sm" onClick={share} title="Invite people">
+              <Share2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> Invite
+            </button>
+          </div>
         </div>
-        <nav className="mt-3 hidden gap-1 sm:flex">
+        <nav className="mt-4 hidden items-center gap-1 border-b border-ink/10 sm:flex">
           {TABS.map((t) => (
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
+              aria-current={tab === t.id ? "page" : undefined}
               className={cx(
-                "flex items-center gap-2 border-b-2 px-3 pb-2.5 text-sm font-semibold transition",
-                tab === t.id ? "border-brand-600 text-brand-700" : "border-transparent text-slate-500 hover:text-slate-800",
+                "-mb-px flex items-center gap-2 border-b-[3px] px-3 pt-1 pb-2.5 text-sm font-semibold transition",
+                tab === t.id ? "border-ink text-ink" : "border-transparent text-slate-500 hover:text-ink",
               )}
             >
               <t.icon className="h-4 w-4" /> {t.label === "Settle" ? "Analysis & settle" : t.label}
             </button>
           ))}
+          <button onClick={() => setTab("people")} className="ml-auto flex items-center gap-2 pb-2 text-sm text-slate-600 hover:text-ink" title="Your profile on this trip">
+            <Avatar name={me.name} color={me.color} size={26} /> {me.name}
+          </button>
         </nav>
-        <div className="h-3 sm:hidden" />
       </div>
     </header>
   );
@@ -338,12 +366,16 @@ function JoinScreen({ state, onJoined }: { state: TripState; onJoined: () => Pro
   const hadToken = typeof window !== "undefined" && !!getToken(trip.code);
   return (
     <main className="flex min-h-dvh items-center justify-center p-4">
-      <div className="card w-full max-w-md p-6">
-        <p className="text-sm font-semibold text-brand-600">You&apos;re invited to</p>
-        <h1 className="mt-1 text-2xl font-bold text-brand-900">{trip.name}</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          {stops.map((s) => s.name).join(" → ")} · {formatDay(trip.startDate)} – {formatDay(trip.endDate, true)}
-        </p>
+      <div className="w-full max-w-md">
+        <div className="ticket ticket-print ticket-plain px-6 pt-6 pb-6">
+          <p className="text-sm font-medium text-white/75">You&apos;re invited to</p>
+          <h1 className="display-wide mt-1 text-3xl font-bold text-white">{trip.name}</h1>
+          <RouteLine names={stops.map((s) => s.name)} className="mt-3 text-sm font-medium text-white/90" />
+          <p className="mt-1 text-sm text-white/70">
+            {formatDay(trip.startDate)} to {formatDay(trip.endDate, true)}
+          </p>
+        </div>
+        <div className="card mt-3 p-6">
         <div className="mt-4 flex -space-x-2">
           {members.map((m) => (
             <Avatar key={m.id} name={m.name} color={m.color} size={34} />
@@ -377,6 +409,7 @@ function JoinScreen({ state, onJoined }: { state: TripState; onJoined: () => Pro
             </div>
           </div>
         )}
+        </div>
       </div>
     </main>
   );
@@ -385,11 +418,8 @@ function JoinScreen({ state, onJoined }: { state: TripState; onJoined: () => Pro
 function LoadingSkeleton() {
   return (
     <div className="min-h-dvh">
-      <div className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-5xl space-y-2 px-6 py-4">
-          <div className="skeleton h-6 w-48" />
-          <div className="skeleton h-4 w-72" />
-        </div>
+      <div className="mx-auto max-w-5xl px-3 pt-3 sm:px-6 sm:pt-5">
+        <div className="skeleton h-28 !rounded-[18px] sm:h-36" />
       </div>
       <div className="mx-auto grid max-w-5xl gap-4 px-6 pt-6 sm:grid-cols-3">
         {[0, 1, 2].map((i) => (

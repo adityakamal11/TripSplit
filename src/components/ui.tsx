@@ -34,23 +34,38 @@ export const MODE_META: Record<TravelMode, { label: string; icon: LucideIcon }> 
 };
 
 export const CATEGORY_META: Record<Category, { label: string; icon: LucideIcon; color: string; bg: string }> = {
-  stay: { label: "Stay", icon: BedDouble, color: "#6366f1", bg: "bg-indigo-50 text-indigo-600" },
-  food: { label: "Food", icon: UtensilsCrossed, color: "#f97316", bg: "bg-orange-50 text-orange-600" },
-  transport: { label: "Transport", icon: Car, color: "#0ea5e9", bg: "bg-sky-50 text-sky-600" },
-  activities: { label: "Activities", icon: Ticket, color: "#10b981", bg: "bg-emerald-50 text-emerald-600" },
-  shopping: { label: "Shopping", icon: ShoppingBag, color: "#ec4899", bg: "bg-pink-50 text-pink-600" },
-  other: { label: "Other", icon: CircleEllipsis, color: "#94a3b8", bg: "bg-slate-100 text-slate-600" },
+  stay: { label: "Stay", icon: BedDouble, color: "#2d55b4", bg: "bg-[#e6edfa] text-[#23449a]" },
+  food: { label: "Food", icon: UtensilsCrossed, color: "#f4a51c", bg: "bg-[#fff1d1] text-[#8a5400]" },
+  transport: { label: "Transport", icon: Car, color: "#1a8a93", bg: "bg-[#dff3f3] text-[#11666d]" },
+  activities: { label: "Activities", icon: Ticket, color: "#3e9b5f", bg: "bg-[#e3f3e8] text-[#1f6b3c]" },
+  shopping: { label: "Shopping", icon: ShoppingBag, color: "#c2306f", bg: "bg-[#fbe4ee] text-[#9c1f56]" },
+  other: { label: "Other", icon: CircleEllipsis, color: "#9aa6b8", bg: "bg-slate-100 text-slate-600" },
 };
 
 export function cx(...xs: (string | false | null | undefined)[]) {
   return xs.filter(Boolean).join(" ");
 }
 
+/** Member colours were stored with the old palette; show them in the new one. */
+const LEGACY_TONES: Record<string, string> = {
+  "#6366f1": "#2d55b4",
+  "#f97316": "#c9671a",
+  "#10b981": "#1c7c54",
+  "#ec4899": "#c2306f",
+  "#0ea5e9": "#1a8a93",
+  "#eab308": "#8a6a00",
+  "#8b5cf6": "#6a4bb0",
+  "#14b8a6": "#2f7f6e",
+  "#ef4444": "#b3402f",
+  "#84cc16": "#4e7a1e",
+};
+export const tone = (c: string) => LEGACY_TONES[c.toLowerCase()] ?? c;
+
 export function Avatar({ name, color, size = 32, dim }: { name: string; color: string; size?: number; dim?: boolean }) {
   return (
     <span
       className={cx("inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white ring-2 ring-white", dim && "opacity-40 grayscale")}
-      style={{ width: size, height: size, background: color, fontSize: Math.max(10, size * 0.38) }}
+      style={{ width: size, height: size, background: tone(color), fontSize: Math.max(10, size * 0.38) }}
       aria-hidden
     >
       {initials(name)}
@@ -65,10 +80,10 @@ export function Spinner({ className = "h-4 w-4" }: { className?: string }) {
 export function EmptyState({ icon: Icon, title, text, action }: { icon: LucideIcon; title: string; text: string; action?: React.ReactNode }) {
   return (
     <div className="flex flex-col items-center px-6 py-12 text-center">
-      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
+      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-accent-50 text-accent-700">
         <Icon className="h-7 w-7" />
       </div>
-      <h3 className="font-semibold text-slate-900">{title}</h3>
+      <h3 className="display text-lg font-semibold">{title}</h3>
       <p className="mt-1 max-w-xs text-sm text-slate-500">{text}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>
@@ -107,7 +122,7 @@ export function Sheet({
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal aria-label={title}>
-      <div className="animate-fade absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="animate-fade absolute inset-0 bg-ink/45" onClick={onClose} />
       <div
         ref={ref}
         className={cx(
@@ -116,7 +131,7 @@ export function Sheet({
         )}
       >
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-          <h2 className="text-lg font-semibold">{title}</h2>
+          <h2 className="display text-lg font-semibold">{title}</h2>
           <button className="btn-ghost -mr-2 h-9 w-9 !p-0" onClick={onClose} aria-label="Close">
             <X className="h-5 w-5" />
           </button>
@@ -150,7 +165,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             key={t.id}
             className={cx(
               "animate-sheet pointer-events-auto max-w-md rounded-xl px-4 py-2.5 text-sm font-medium shadow-pop",
-              t.tone === "error" ? "bg-rose-600 text-white" : t.tone === "info" ? "bg-slate-800 text-white" : "bg-emerald-600 text-white",
+              t.tone === "error" ? "bg-neg text-white" : t.tone === "info" ? "bg-ink text-white" : "bg-pos text-white",
             )}
           >
             {t.text}

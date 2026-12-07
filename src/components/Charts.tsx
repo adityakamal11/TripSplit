@@ -16,7 +16,7 @@ export function Donut({ data, currency, center }: { data: { label: string; value
   return (
     <div className="flex flex-col items-center gap-5 sm:flex-row">
       <svg viewBox="0 0 200 200" className="h-48 w-48 shrink-0 -rotate-90" role="img" aria-label="Spending by category">
-        <circle cx="100" cy="100" r={R} fill="none" stroke="#f1f5f9" strokeWidth="26" />
+        <circle cx="100" cy="100" r={R} fill="none" stroke="#eef1f6" strokeWidth="26" />
         {data.map((d, i) => {
           const len = (d.value / total) * C;
           const el = (
@@ -42,7 +42,7 @@ export function Donut({ data, currency, center }: { data: { label: string; value
           <text x="100" y="94" textAnchor="middle" className="fill-slate-500 text-[11px]">
             {active ? active.label : "Total"}
           </text>
-          <text x="100" y="116" textAnchor="middle" className="fill-slate-900 text-[17px] font-bold">
+          <text x="100" y="116" textAnchor="middle" className="fill-ink text-[18px] font-bold" style={{ fontFamily: "var(--font-display)" }}>
             {active ? formatMoney(active.value, currency, { compact: true }) : center}
           </text>
         </g>

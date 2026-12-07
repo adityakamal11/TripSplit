@@ -21,7 +21,7 @@ export default function RouteMap({ stops }: { stops: Stop[] }) {
   const legs: { from: Stop; to: Stop }[] = [];
   for (let i = 0; i < located.length - 1; i++) legs.push({ from: located[i], to: located[i + 1] });
   const dash: Record<string, string | undefined> = { flight: "2 8", train: "10 6", walk: "1 6", ferry: "6 6" };
-  const color: Record<string, string> = { flight: "#0ea5e9", train: "#8b5cf6", bus: "#f97316", car: "#4f46e5", bike: "#10b981", walk: "#64748b", ferry: "#06b6d4", other: "#64748b" };
+  const color: Record<string, string> = { flight: "#1a8a93", train: "#2d55b4", bus: "#c9671a", car: "#16213a", bike: "#1c7c54", walk: "#64748b", ferry: "#1a8a93", other: "#64748b" };
 
   return (
     <MapContainer center={points[0] as LatLngExpression} zoom={6} scrollWheelZoom={false} className="z-0 h-72 w-full lg:h-[28rem]">
@@ -49,7 +49,7 @@ export default function RouteMap({ stops }: { stops: Stop[] }) {
           key={s.id}
           center={[s.lat!, s.lng!]}
           radius={i === 0 || i === located.length - 1 ? 9 : 7}
-          pathOptions={{ color: "#fff", weight: 3, fillColor: i === 0 || i === located.length - 1 ? "#4f46e5" : "#f97316", fillOpacity: 1 }}
+          pathOptions={{ color: "#fff", weight: 3, fillColor: i === 0 || i === located.length - 1 ? "#2d55b4" : "#f4a51c", fillOpacity: 1 }}
         >
           <Tooltip direction="top" offset={[0, -8]} permanent={located.length <= 6}>
             {s.name}

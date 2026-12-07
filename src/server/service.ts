@@ -34,7 +34,7 @@ export class ApiError extends Error {
 const makeCode = customAlphabet("ABCDEFGHJKLMNPQRSTUVWXYZ23456789", 6);
 const makeToken = customAlphabet("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", 32);
 
-export const MEMBER_COLORS = ["#6366f1", "#f97316", "#10b981", "#ec4899", "#0ea5e9", "#eab308", "#8b5cf6", "#14b8a6", "#ef4444", "#84cc16"];
+export const MEMBER_COLORS = ["#2d55b4", "#c9671a", "#1c7c54", "#c2306f", "#1a8a93", "#8a6a00", "#6a4bb0", "#2f7f6e", "#b3402f", "#4e7a1e"];
 
 // ---------- row mappers ----------
 

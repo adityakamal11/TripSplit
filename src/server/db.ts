@@ -34,7 +34,7 @@ async function connectPostgres(url: string): Promise<Db> {
   const local = /localhost|127\.0\.0\.1/.test(url);
   const pool = new Pool({
     connectionString: url,
-    max: Number(process.env.DATABASE_POOL_SIZE ?? 3),
+    max: Number(process.env.DATABASE_POOL_SIZE ?? 5),
     ssl: local || process.env.DATABASE_SSL === "false" ? undefined : { rejectUnauthorized: false },
     idleTimeoutMillis: 10_000,
   });

@@ -160,5 +160,19 @@ describe("service (database)", () => {
     expect(a.balances.reduce((x, b) => x + b.net, 0)).toBe(0);
     expect(a.settlement.length).toBeLessThanOrEqual(3);
     expect(s.demoTokens && Object.keys(s.demoTokens).length).toBe(4);
+    expect(s.me).toBe(s.members.find((m) => m.name === "Aman")!.id);
+    expect(s.members.find((m) => m.id === s.me)!.role).toBe("admin");
+    expect(s.expenses).toHaveLength(12);
+    expect(s.activity).toHaveLength(8);
+    expect(s.activity.at(-1)!.message).toBe("Aman created the trip");
+    expect(s.stops.find((x) => x.name === "Delhi")!.modeToNext).toBe("train");
+  });
+
+  it("gives every demo visitor their own copy, and unknown codes a 404", async () => {
+    const [a, b] = await Promise.all([createDemoTrip(), createDemoTrip()]);
+    expect(a.code).not.toBe(b.code);
+    const other = await svc.getTripState(a.code, b.token);
+    expect(other.me).toBeNull();
+    await expect(svc.getTripState("ZZZZZZ", null)).rejects.toMatchObject({ status: 404 });
   });
 });

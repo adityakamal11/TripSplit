@@ -34,7 +34,7 @@ export async function createDemoTrip() {
         currency: "INR",
         timezone: "Asia/Kolkata",
         adminName: "Aman",
-        budget: 40000_00,
+        budget: 45000_00,
       },
       { isDemo: true, q },
     );
@@ -93,6 +93,7 @@ export async function createDemoTrip() {
       );
     }
 
+    await q.query("update activity set created_at = $2 where trip_id = $1", [tripId, at(1, "08:00")]);
     const log: [string, string, string][] = [
       [aman, at(1, "08:30"), "Aman invited Riya and Karan via the trip link"],
       [aman, at(1, "08:40"), "Aman set travel Delhi → Jaipur to train"],

@@ -1,0 +1,188 @@
+# TripSplit
+
+**Plan group trips together, track shared costs as you go, and settle up fairly with the fewest payments.**
+
+Built for the GDG IIT Patna × Hack2Skill *PromptWars* problem statement.
+
+- **Live demo:** `<your-deployment-url>` → open **`/demo`** to get your own pre-filled copy of the sample "Rajasthan Trip"
+- **Source:** https://github.com/adityakamal11/TripSplit
+
+| Overview | Route | Analysis & settlement |
+| --- | --- | --- |
+| ![Overview](docs/screenshots/overview.png) | ![Route](docs/screenshots/route.png) | ![Summary](docs/screenshots/summary.png) |
+
+| Mobile: settle | Mobile: add expense | Expenses |
+| --- | --- | --- |
+| ![Mobile summary](docs/screenshots/m-summary.png) | ![Mobile add](docs/screenshots/m-add.png) | ![Expenses](docs/screenshots/expenses.png) |
+
+---
+
+## Features
+
+### Core (Section 4 of the brief)
+
+| Requirement | How TripSplit does it |
+| --- | --- |
+| Create a trip with name, origin, destination, dates, base currency | Home page form. Origin and destination become the first and last stops. |
+| Invite via link or join code | 6-character code + link, copy / WhatsApp / native share buttons. |
+| Join an ongoing trip anytime, join time recorded | `joined_at` is set by the **server** when someone joins. |
+| Mark people as left from a given point | Admin (or the person themselves) sets a leave date/time; they're not charged for later expenses. |
+| Roles: Trip Admin and Member | Admin manages members, roles, trip settings, closing; can hand over/add admins. |
+| Multi-user, shared data | All data in Postgres. Clients sync every ~4 s (cheap version check) + on focus, so changes appear for everyone almost immediately. |
+| Route with any number of stops | Add at start, at end, or **between any two stops**; edit, delete, reorder (move up/down). |
+| Travel mode per leg | Car/cab, bus, train, flight, bike/two-wheeler, walking, ferry, other - chosen inline between every pair of stops. |
+| Stop details | Arrival & departure date-time, auto-computed duration of stay, notes. |
+| Expenses | Title, amount, category (stay, food, transport, activities, shopping, other), date, who paid, who it's split among. |
+| Split types | **Equal** among selected people, or **exact amounts** per person (live "left to assign" check). |
+| Late-joiner / early-leaver rule | See [below](#late-joiner--early-leaver-rule). Enforced on the server, not just the UI. |
+| Fixed / pre-booked costs | Mark an expense as a fixed cost (hotel, rental, tickets) and pick exactly who must pay - can be added before the trip. |
+| Rounding | All money is integer paise/cents; splits always add up exactly. See [below](#rounding). |
+| Live balances | Overview shows everyone's running net balance, **at any point in the trip** (pick "end of Day N"). |
+| End-of-trip analysis | Admin closes the trip → total & per-person spend, category donut chart, day-wise bar chart, paid vs. consumed, minimal settlement plan. |
+| Responsive, mobile-first UI | Bottom tab bar + bottom sheets on phones, tabs on desktop; loading skeletons, empty states, clear error messages. |
+
+### Edge cases (Section 5)
+
+| Scenario | Behaviour | Where |
+| --- | --- | --- |
+| Person joins mid-trip | Not pre-selected (and members can't add them) for expenses dated before their join day. Only the admin can explicitly include them. | `isEligible`, `validateExpense` in `src/lib/money.ts` |
+| Person leaves early | Same rule for expenses dated after their leave day. | same |
+| Split among only some people | Only selected participants get a share. | `computeShares` |
+| Payer is part of the split | Their own share is counted as both paid and consumed, so it cancels; never "owed to themselves". | `computeBalances` |
+| Amounts that don't divide evenly | Largest-remainder rounding, deterministic order; sum always equals the total. | `splitEqual` |
+| Circular debts (A→B→C→A) | Only net balances are settled, so cycles vanish. | `settle` in `src/lib/settle.ts` |
+| Two people editing at once | Every write runs in a transaction that locks the trip row; edits carry a version number and stale edits get a clear "someone else just edited this" message instead of overwriting. | `src/server/service.ts` |
+| New stop added between two stops | Inserted at the exact position under a lock, positions renumbered atomically; everyone sees the same order. | `addStop` |
+| Travel mode changed | Saved on the leg (stored on the "from" stop) and shown to everyone. | `updateStop` |
+
+All of these are covered by automated tests (`tests/`).
+
+### Extra features
+
+1. **Pre-filled demo trip** (`/demo`) - the brief's sample scenario with a late joiner (Neha joins on Day 4). Every visitor gets their own copy, and can **"view as" any member** (e.g. as Neha, or as a non-admin).
+2. **Route map** - OpenStreetMap + Leaflet, no API key. Stops are geocoded automatically; legs are coloured/dashed by travel mode.
+3. **AI ideas per stop** (optional, Gemini) - places to visit, local food, tips and travel time to the next stop. Suggestions only: AI never touches money.
+4. **Truly minimal settlement** - not just greedy: an exact algorithm finds the fewest possible payments (see below).
+5. **Record repayments / "Mark paid"** - one tap on a settlement line records the payment; balances update for everyone.
+6. **Balance time-travel** - view balances as of the end of any trip day.
+7. **Budget tracking** - optional trip budget with progress bar and per-person remaining.
+8. **Activity feed** - who added/edited/deleted what, and when.
+9. **CSV export** - every expense with each person's share, plus balances and the settlement plan.
+10. **Print / save as PDF** - the final report has a print-friendly layout.
+11. **Share settlement** - copy or send the "who pays whom" list to WhatsApp.
+12. **Admin can add people without the app** and back-date their join time; admin role can be handed over.
+13. **Trip lock** - closing a trip locks expenses and the route (repayments can still be recorded); the admin can reopen it.
+14. **Offline indicator** and graceful handling of network or database errors.
+
+---
+
+## Tech stack
+
+- **Next.js 16** (App Router, route handlers) + **React 19** + **TypeScript**
+- **Tailwind CSS v4** with a small design-token system (indigo brand, coral accent, slate neutrals)
+- **PostgreSQL** via `pg` (works with **Supabase**, Neon, Railway or any Postgres). Falls back to **PGlite** (embedded Postgres in WASM) when no `DATABASE_URL` is set, so it runs locally with zero setup.
+- **Leaflet / react-leaflet** + OpenStreetMap tiles and Nominatim geocoding (free, no keys)
+- **Google Gemini API** (optional) for stop suggestions
+- **Vitest** for unit and integration tests
+- Charts are hand-written SVG/CSS (no chart library)
+
+## How the money logic works
+
+All money logic is plain, deterministic TypeScript in `src/lib/` (`money.ts`, `settle.ts`, `analytics.ts`). It's shared by the server (validation) and the browser (live previews). Amounts are stored as **integers in minor units** (₹12.50 → `1250`), so there are no floating-point errors.
+
+### Late-joiner / early-leaver rule
+
+Every member has `joined_at` (recorded by the server at join time) and an optional `left_at`. Both are converted to a **calendar day in the trip's time zone**:
+
+```
+eligible(member, expenseDay) = joinDay <= expenseDay && (no leftAt || expenseDay <= leftDay)
+```
+
+- When adding an expense, only eligible people are pre-selected. Changing the date re-computes the selection.
+- The **server** rejects an expense that includes an ineligible person, unless the request comes from the **trip admin** (the explicit override in the brief). The UI marks such people as "included by admin".
+- Day granularity: someone who joins at 3 pm on Day 4 is included in Day 4 expenses by default. Expenses are logged per day, and this is what a group expects. The admin can still exclude them.
+
+### Rounding
+
+Equal splits use the **largest-remainder method**: everyone gets `floor(total / n)`, and the leftover paise (always fewer than `n`) go one each to the first participants in a stable order (by join time). ₹100 among three people → ₹33.34, ₹33.33, ₹33.33. Exact splits must add up to the total exactly, or the expense is rejected.
+
+### Balances
+
+For each person: `paid` (what they paid) − `consumed` (their share of every expense they're part of) = `net`. A payer who is also in the split has their own share on both sides, so it cancels out. Repayments are stored as a special expense from the payer to the receiver, so they move balances the same way.
+
+### Debt simplification (minimum transfers)
+
+The fewest transfers needed is `(number of people with a non-zero balance) − (the largest number of separate groups whose balances each sum to zero)`, because a zero-sum group of *k* people can always be settled with *k−1* payments. For up to 18 people with non-zero balances, `settle()` finds that partition **exactly** with a bitmask dynamic program, then settles each group greedily (largest debtor pays largest creditor). Above 18 it falls back to plain greedy, which still needs at most *n−1* payments. Circular debts disappear automatically because only net balances are used.
+
+Example: balances `+7, +6, −6, −4, −3` → greedy needs 4 payments, TripSplit finds 3.
+
+### Concurrency
+
+Every mutation runs in a DB transaction that first does `SELECT … FROM trips WHERE code = $1 FOR UPDATE`, so writes to the same trip are serialised and can't interleave (stop positions are always consistent). Edits to existing stops and expenses send the `version` the user started from. If someone else changed it in the meantime, the server returns `409` and the client reloads the latest data with an explanation. Nothing is silently overwritten. Every change bumps `trips.version`, which clients poll cheaply to know when to refetch.
+
+---
+
+## Running locally
+
+Requirements: Node.js 20+.
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Open http://localhost:3000. Without a `DATABASE_URL`, data is stored in an embedded PGlite database under `./.data/`. To use a real Postgres, copy `.env.example` to `.env.local` and set `DATABASE_URL`. The schema is created automatically on first connection (reference copy in `supabase/schema.sql`).
+
+Tests:
+
+```bash
+npm test
+```
+
+To run the integration tests against a real Postgres instead of in-memory PGlite:
+
+```bash
+DATABASE_URL=postgres://user:pass@localhost:5432/tripsplit npm test
+```
+
+## Environment variables
+
+See `.env.example`.
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | **Yes in production** | Postgres connection string. On Supabase use the **Transaction pooler** URI (port 6543). |
+| `GEMINI_API_KEY` | No | Enables AI stop suggestions. Free key at https://aistudio.google.com/apikey |
+| `GEMINI_MODEL` | No | Defaults to `gemini-2.5-flash`. |
+| `GEOCODING` | No | Set to `off` to disable OpenStreetMap geocoding. |
+| `DATABASE_SSL` | No | Set to `false` for a non-TLS Postgres. |
+
+No secrets are committed; `.env*` files are git-ignored.
+
+## Deploying (Vercel + Supabase, free tiers)
+
+1. Create a project at https://supabase.com, then go to **Project Settings → Database → Connection string → Transaction pooler** and copy the URI (replace `[YOUR-PASSWORD]`).
+2. Import this repo at https://vercel.com/new (framework preset: Next.js).
+3. Add `DATABASE_URL` (and optionally `GEMINI_API_KEY`) under **Environment Variables**, then deploy.
+4. Open `https://<your-app>.vercel.app/demo`.
+
+> Without `DATABASE_URL`, a Vercel deployment falls back to in-memory PGlite and **data won't persist** between requests on different instances. Always set it in production.
+
+## Project structure
+
+```
+src/
+  app/                 pages (/, /t/[code], /demo) and API route handlers
+  components/          UI: TripApp shell + Overview, Route, Expenses, People, Summary tabs
+  lib/                 shared, pure logic: money.ts, settle.ts, analytics.ts, types, formatting
+  server/              db.ts (Postgres/PGlite), service.ts (operations + permissions), demo.ts, geo.ts
+tests/                 unit tests (money/settlement) + DB integration tests
+supabase/schema.sql    reference schema
+```
+
+## Declared open-source libraries
+
+Next.js, React, Tailwind CSS, `pg`, `@electric-sql/pglite`, Leaflet, react-leaflet, lucide-react (icons), nanoid, Vitest. Map data © OpenStreetMap contributors.

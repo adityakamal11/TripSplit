@@ -40,7 +40,7 @@ export function SummaryTab() {
   const people = a.perPerson.map((p) => ({ ...p, m: members.get(p.memberId)! }));
 
   return (
-    <div className="grid gap-4 print:block">
+    <div className="grid min-w-0 grid-cols-1 gap-4 print:block">
       <div className={cx("card flex flex-wrap items-center gap-3 p-4", closed ? "border-emerald-200 bg-emerald-50" : "")}>
         {closed ? <PartyPopper className="h-6 w-6 text-emerald-600" /> : <Lock className="h-5 w-5 text-slate-400" />}
         <div className="min-w-0 flex-1">
@@ -53,7 +53,7 @@ export function SummaryTab() {
                 : "This updates as expenses are added. The admin closes the trip at the end."}
           </p>
         </div>
-        <div className="no-print flex flex-wrap gap-2">
+        <div className="no-print flex w-full flex-wrap gap-2 sm:w-auto">
           <button className="btn-outline h-9 px-3" onClick={() => exportCsv(state)}>
             <Download className="h-4 w-4" /> CSV
           </button>

@@ -4,7 +4,7 @@
 
 Built for the GDG IIT Patna × Hack2Skill *PromptWars* problem statement.
 
-- **Live demo:** `<your-deployment-url>` → open **`/demo`** to get your own pre-filled copy of the sample "Rajasthan Trip"
+- **Live demo:** https://tripsplit-blue.vercel.app → open **[/demo](https://tripsplit-blue.vercel.app/demo)** to get your own pre-filled copy of the sample "Rajasthan Trip"
 - **Source:** https://github.com/adityakamal11/TripSplit
 
 | Overview | Route | Analysis & settlement |

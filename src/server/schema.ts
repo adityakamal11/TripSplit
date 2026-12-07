@@ -31,9 +31,11 @@ create table if not exists members (
   color text not null,
   joined_at timestamptz not null default now(),
   left_at timestamptz,
+  upi_id text,
   created_at timestamptz not null default now()
 );
 create index if not exists members_trip_idx on members(trip_id);
+alter table members add column if not exists upi_id text;
 
 create table if not exists stops (
   id uuid primary key default gen_random_uuid(),

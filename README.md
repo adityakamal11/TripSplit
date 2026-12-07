@@ -73,6 +73,7 @@ All of these are covered by automated tests (`tests/`).
 12. **Admin can add people without the app** and back-date their join time; admin role can be handed over.
 13. **Trip lock** - closing a trip locks expenses and the route (repayments can still be recorded); the admin can reopen it.
 14. **Offline indicator** and graceful handling of network or database errors.
+15. **Pay via UPI** - each person can save their UPI ID (People tab). Every settlement payment then gets a "Pay via UPI" button that opens GPay, PhonePe, Paytm or any UPI app with the payee, amount and note filled in, plus a QR code to scan from a laptop. After paying, one tap records it as paid. UPI IDs are validated, shown only for INR trips, editable even after the trip is closed, and included in the shared settlement text. The demo trip's UPI IDs use a fake `@demo` handle, so no real money can move.
 
 ---
 
@@ -185,4 +186,4 @@ supabase/schema.sql    reference schema
 
 ## Declared open-source libraries
 
-Next.js, React, Tailwind CSS, `pg`, `@electric-sql/pglite`, Leaflet, react-leaflet, lucide-react (icons), nanoid, Vitest. Map data © OpenStreetMap contributors.
+Next.js, React, Tailwind CSS, `pg`, `@electric-sql/pglite`, Leaflet, react-leaflet, lucide-react (icons), nanoid, uqr (QR codes), Vitest. Map data © OpenStreetMap contributors.

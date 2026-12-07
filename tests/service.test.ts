@@ -175,4 +175,27 @@ describe("service (database)", () => {
     expect(other.me).toBeNull();
     await expect(svc.getTripState("ZZZZZZ", null)).rejects.toMatchObject({ status: 404 });
   });
+
+  it("stores a UPI ID per member, validates it, and allows it after the trip is closed", async () => {
+    const { code, token } = await newTrip();
+    const riya = await svc.joinTrip(code, { name: "Riya" });
+    let s = await svc.getTripState(code, token);
+    const aman = s.members[0];
+    expect(aman.upiId).toBeNull();
+    await svc.updateMember(code, token, aman.id, { upiId: "  Aman.K@OKAXIS " });
+    s = await svc.getTripState(code, token);
+    expect(s.members[0].upiId).toBe("aman.k@okaxis");
+    await expect(svc.updateMember(code, token, aman.id, { upiId: "not a upi id" })).rejects.toMatchObject({ status: 400 });
+    // a member can't set someone else's UPI ID
+    await expect(svc.updateMember(code, riya.token, aman.id, { upiId: "evil@ybl" })).rejects.toMatchObject({ status: 403 });
+    // closed trip: UPI ID still editable, other fields are not
+    await svc.updateTrip(code, token, { action: "close" });
+    await svc.updateMember(code, riya.token, riya.memberId, { upiId: "riya@ybl" });
+    await expect(svc.updateMember(code, riya.token, riya.memberId, { name: "R" })).rejects.toMatchObject({ status: 409 });
+    s = await svc.getTripState(code, token);
+    expect(s.members.find((m) => m.id === riya.memberId)?.upiId).toBe("riya@ybl");
+    await svc.updateMember(code, riya.token, riya.memberId, { upiId: "" });
+    s = await svc.getTripState(code, token);
+    expect(s.members.find((m) => m.id === riya.memberId)?.upiId).toBeNull();
+  });
 });

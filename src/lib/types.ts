@@ -36,6 +36,7 @@ export interface Member {
   color: string;
   joinedAt: string; // ISO timestamp, recorded by the server when the person joins
   leftAt: string | null; // ISO timestamp; not charged for expenses dated after this day
+  upiId: string | null; // optional UPI ID (name@bank) so others can "Pay via UPI"
   createdAt: string;
 }
 

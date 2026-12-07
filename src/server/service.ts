@@ -7,6 +7,7 @@
 import { customAlphabet } from "nanoid";
 import { formatMoney } from "@/lib/format";
 import { validateExpense } from "@/lib/money";
+import { parseUpiId } from "@/lib/upi";
 import {
   CATEGORIES,
   TRAVEL_MODES,
@@ -68,6 +69,7 @@ function mapMember(r: Row): Member {
     color: r.color as string,
     joinedAt: iso(r.joined_at)!,
     leftAt: iso(r.left_at),
+    upiId: (r.upi_id as string | null) ?? null,
     createdAt: iso(r.created_at)!,
   };
 }
@@ -371,7 +373,8 @@ export async function addMember(code: string, token: string | null, body: Record
 export async function updateMember(code: string, token: string | null, memberId: string, body: Record<string, unknown>) {
   return mutate(code, token, async (ctx) => {
     const me = requireMember(ctx);
-    requireOpen(ctx);
+    // A UPI ID can still be added after the trip is closed: that's when people settle up.
+    if (Object.keys(body).some((k) => k !== "upiId")) requireOpen(ctx);
     const target = ctx.members.find((m) => m.id === memberId);
     if (!target) throw new ApiError(404, "Member not found.");
     const isAdmin = me.role === "admin";
@@ -379,7 +382,7 @@ export async function updateMember(code: string, token: string | null, memberId:
     if (!isAdmin && !isSelf) throw new ApiError(403, "Only the trip admin can change other people.");
 
     const changes: string[] = [];
-    let { name, role, joinedAt, leftAt } = target;
+    let { name, role, joinedAt, leftAt, upiId } = target;
     if (body.name !== undefined) {
       name = str(body.name, "Name", 40);
       if (ctx.members.some((m) => m.id !== target.id && m.name.toLowerCase() === name.toLowerCase())) {
@@ -412,7 +415,16 @@ export async function updateMember(code: string, token: string | null, memberId:
         throw new ApiError(400, "Hand over the admin role before the last active admin leaves.");
       }
     }
-    await ctx.q.query("update members set name=$2, role=$3, joined_at=$4, left_at=$5 where id=$1", [target.id, name, role, joinedAt, leftAt]);
+    if (body.upiId !== undefined) {
+      try {
+        upiId = parseUpiId(body.upiId);
+      } catch (e) {
+        throw new ApiError(400, (e as Error).message);
+      }
+      // The ID itself is shown on the People tab; the activity feed only says that it changed.
+      if (upiId !== target.upiId) changes.push(upiId ? `updated ${isSelf ? "their" : `${name}'s`} UPI ID` : `removed ${isSelf ? "their" : `${name}'s`} UPI ID`);
+    }
+    await ctx.q.query("update members set name=$2, role=$3, joined_at=$4, left_at=$5, upi_id=$6 where id=$1", [target.id, name, role, joinedAt, leftAt, upiId]);
     if (changes.length) await bump(ctx, `${me.name} ${changes.join(", ")}`);
   });
 }

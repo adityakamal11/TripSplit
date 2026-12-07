@@ -10,6 +10,7 @@ const member = (id: string, joinedAt: string, leftAt: string | null = null, role
   name: id,
   role,
   color: "#000",
+  upiId: null,
   joinedAt,
   leftAt,
   createdAt: joinedAt,

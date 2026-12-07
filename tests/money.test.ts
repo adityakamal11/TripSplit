@@ -27,6 +27,7 @@ const expense = (p: Partial<Expense> & Pick<Expense, "amount" | "paidBy" | "spen
   createdBy: null,
   createdAt: "",
   version: 1,
+  fx: null,
   ...p,
 });
 const ids = (...xs: string[]) => xs.map((memberId) => ({ memberId, amount: null }));

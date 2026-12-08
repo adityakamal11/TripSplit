@@ -1,9 +1,10 @@
 "use client";
 
-import { AlertTriangle, ArrowRight, CalendarClock, Download, HandCoins, Pin, Receipt, Search, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { AlertTriangle, ArrowRight, CalendarClock, Download, HandCoins, Pin, Receipt, RefreshCw, Search, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { exportCsv } from "@/lib/csv";
 import { formatDay, formatMoney, minorToInput, parseAmount, tripDayNumber } from "@/lib/format";
+import { convertMinor, FX_CURRENCIES, normalizeRate } from "@/lib/fx";
 import { computeShares, dayOf, isEligible, sortMembers, splitEqual } from "@/lib/money";
 import { CATEGORIES, type Category, type Expense } from "@/lib/types";
 import { useTrip } from "./TripApp";
@@ -136,6 +137,7 @@ export function ExpensesTab() {
           </span>
           <span className="text-right">
             <span className="block text-sm font-semibold tabular-nums">{formatMoney(e.amount, trip.currency)}</span>
+            {e.fx && <span className="block text-xs text-slate-500 tabular-nums">{formatMoney(e.fx.amount, e.fx.currency)}</span>}
             {myShare > 0 && <span className="block text-xs text-slate-500 tabular-nums">you: {formatMoney(myShare, trip.currency)}</span>}
           </span>
         </button>
@@ -157,7 +159,13 @@ export function ExpenseSheet({ expense, preset, onClose }: { expense: Expense | 
   const tz = trip.timezone;
 
   const defaultDay = today < trip.startDate ? trip.startDate : today > trip.endDate && !isSettlement ? trip.endDate : today;
-  const [amount, setAmount] = useState(base?.amount ? minorToInput(base.amount) : "");
+  const fx0 = base?.fx ?? null;
+  const [amount, setAmount] = useState(fx0 ? minorToInput(fx0.amount) : base?.amount ? minorToInput(base.amount) : "");
+  const [currency, setCurrency] = useState(fx0?.currency ?? trip.currency);
+  const [rate, setRate] = useState(fx0?.rate ?? "");
+  const [rateInfo, setRateInfo] = useState<{ source: string; rateDate: string | null } | null>(fx0 ? { source: fx0.source, rateDate: fx0.rateDate } : null);
+  const [rateState, setRateState] = useState<"idle" | "loading" | "error">("idle");
+  const [manualFor, setManualFor] = useState<string | null>(fx0?.source === "manual" ? fx0.currency : null);
   const [title, setTitle] = useState(base?.title ?? "");
   const [category, setCategory] = useState<Category>(base?.category ?? "food");
   const [spentOn, setSpentOn] = useState(base?.spentOn ?? defaultDay);
@@ -167,7 +175,9 @@ export function ExpenseSheet({ expense, preset, onClose }: { expense: Expense | 
   const [selected, setSelected] = useState<string[]>(base?.participants?.map((p) => p.memberId) ?? eligibleOn(defaultDay));
   const [touched, setTouched] = useState(!!base?.participants);
   const [exact, setExact] = useState<Record<string, string>>(
-    Object.fromEntries((base?.participants ?? []).filter((p) => p.amount != null).map((p) => [p.memberId, minorToInput(p.amount!)])),
+    fx0?.shares
+      ? Object.fromEntries(Object.entries(fx0.shares).map(([id, a]) => [id, minorToInput(a)]))
+      : Object.fromEntries((base?.participants ?? []).filter((p) => p.amount != null).map((p) => [p.memberId, minorToInput(p.amount!)])),
   );
   const [isPlanned, setIsPlanned] = useState(base?.isPlanned ?? false);
   const [notes, setNotes] = useState(base?.notes ?? "");
@@ -176,7 +186,58 @@ export function ExpenseSheet({ expense, preset, onClose }: { expense: Expense | 
 
   const canEdit = !expense || isAdmin || expense.createdBy === me.id || expense.paidBy === me.id;
   const readOnly = (closed && !isSettlement) || !canEdit;
-  const total = parseAmount(amount);
+  const total = parseAmount(amount); // in `currency`
+  const foreign = !isSettlement && currency !== trip.currency;
+  const rateOk = foreign ? normalizeRate(rate) : "1";
+  const converted = total && rateOk ? (foreign ? convertMinor(total, rateOk) : total) : null; // in trip currency
+  const currencyOptions = [...new Set([trip.currency, ...(fx0 ? [fx0.currency] : []), ...FX_CURRENCIES])];
+
+  // Suggest an exchange rate for the chosen currency and day. If the lookup fails the person
+  // simply types the rate in; nothing else depends on the network.
+  const fetchSeq = useRef(0);
+  const fetchRate = useCallback(async (cur: string, day: string) => {
+    const seq = ++fetchSeq.current;
+    setRateState("loading");
+    try {
+      const res = await fetch(`/api/fx?from=${cur}&to=${trip.currency}&date=${day}`, { cache: "no-store" });
+      const j = await res.json();
+      if (seq !== fetchSeq.current) return;
+      if (!res.ok || !j.rate) throw new Error();
+      setRate(j.rate);
+      setRateInfo({ source: j.source, rateDate: j.rateDate ?? null });
+      setRateState("idle");
+    } catch {
+      if (seq !== fetchSeq.current) return;
+      setRateInfo(null);
+      setRateState("error");
+    }
+  }, [trip.currency]);
+  const skipFirst = useRef(!!fx0);
+  useEffect(() => {
+    if (skipFirst.current) {
+      skipFirst.current = false;
+      return;
+    }
+    if (!foreign || readOnly) return;
+    if (manualFor === currency) return; // keep a rate the person typed in
+    void fetchRate(currency, spentOn);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currency, spentOn, foreign]);
+  const onRateInput = (v: string) => {
+    fetchSeq.current++; // ignore a lookup still in flight
+    setRate(v);
+    setRateState("idle");
+    setRateInfo({ source: "manual", rateDate: null });
+    setManualFor(currency);
+  };
+  const onCurrency = (c: string) => {
+    fetchSeq.current++;
+    setCurrency(c);
+    setRate("");
+    setRateInfo(null);
+    setRateState("idle");
+    setManualFor(null);
+  };
 
   const onDate = (d: string) => {
     setSpentOn(d);
@@ -195,15 +256,17 @@ export function ExpenseSheet({ expense, preset, onClose }: { expense: Expense | 
 
   const exactSum = selected.reduce((s, id) => s + (parseAmount(exact[id] ?? "") ?? 0), 0);
   const remaining = (total ?? 0) - exactSum;
-  const preview = splitType === "equal" && total && selected.length ? splitEqual(total, selected) : null;
+  const preview = splitType === "equal" && converted && selected.length ? splitEqual(converted, selected) : null;
 
   const save = async () => {
     setError(null);
     if (!total || total <= 0) return setError("Enter an amount greater than zero.");
+    if (foreign && !rateOk) return setError(`Enter the exchange rate: how much is 1 ${currency} in ${trip.currency}?`);
+    if (foreign && !converted) return setError(`That is less than ${formatMoney(1, trip.currency)} after conversion.`);
     if (!isSettlement && !title.trim()) return setError("Add a short title, e.g. “Dinner”.");
     if (!selected.length) return setError(isSettlement ? "Choose who received the money." : "Select at least one person to split with.");
     if (splitType === "exact" && !isSettlement && remaining !== 0) {
-      return setError(`Exact amounts must add up to the total. ${remaining > 0 ? "Still to assign" : "Over by"}: ${formatMoney(Math.abs(remaining), trip.currency)}.`);
+      return setError(`Exact amounts must add up to the total. ${remaining > 0 ? "Still to assign" : "Over by"}: ${formatMoney(Math.abs(remaining), currency)}.`);
     }
     const participants = selected.map((id) => ({
       memberId: id,
@@ -221,6 +284,8 @@ export function ExpenseSheet({ expense, preset, onClose }: { expense: Expense | 
       notes,
       kind,
       version: expense?.version,
+      // Amounts above are in `currency`; the server converts them with this rate and stores both.
+      fx: foreign ? { currency, rate: rateOk, source: rateInfo?.source ?? "manual", rateDate: rateInfo?.rateDate ?? null } : null,
     };
     setBusy(true);
     const res = expense
@@ -265,7 +330,22 @@ export function ExpenseSheet({ expense, preset, onClose }: { expense: Expense | 
     >
       <fieldset disabled={readOnly || busy} className="grid gap-4">
         <div className="flex items-center gap-2 rounded-2xl bg-slate-50 px-4 py-3 focus-within:ring-4 focus-within:ring-brand-100">
-          <span className="text-2xl font-semibold text-slate-400">{trip.currency}</span>
+          {isSettlement ? (
+            <span className="text-2xl font-semibold text-slate-400">{trip.currency}</span>
+          ) : (
+            <select
+              className="-ml-1 shrink-0 cursor-pointer rounded-lg bg-transparent text-2xl font-semibold text-slate-400 outline-none hover:text-slate-600"
+              value={currency}
+              onChange={(e) => onCurrency(e.target.value)}
+              aria-label="Currency"
+            >
+              {currencyOptions.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          )}
           <input
             className="w-full bg-transparent text-3xl font-bold tabular-nums outline-none placeholder:text-slate-300"
             inputMode="decimal"
@@ -276,6 +356,52 @@ export function ExpenseSheet({ expense, preset, onClose }: { expense: Expense | 
             autoFocus={!expense}
           />
         </div>
+
+        {foreign && (
+          <div className="-mt-2 rounded-2xl border border-slate-200 px-3 py-2.5 text-sm">
+            <div className="flex items-center gap-2">
+              <span className="shrink-0 text-slate-500">1 {currency} =</span>
+              <input
+                className="input !w-32 !py-1.5 text-right tabular-nums"
+                inputMode="decimal"
+                placeholder="rate"
+                value={rate}
+                onChange={(e) => onRateInput(e.target.value)}
+                aria-label={`Exchange rate, ${trip.currency} per 1 ${currency}`}
+              />
+              <span className="text-slate-500">{trip.currency}</span>
+              <button
+                type="button"
+                className="btn-ghost ml-auto !p-2"
+                onClick={() => {
+                  setManualFor(null);
+                  void fetchRate(currency, spentOn);
+                }}
+                disabled={rateState === "loading"}
+                aria-label="Fetch the rate again"
+                title="Fetch the rate again"
+              >
+                <RefreshCw className={cx("h-4 w-4", rateState === "loading" && "animate-spin")} />
+              </button>
+            </div>
+            <p className={cx("mt-1 text-xs", rateState === "error" ? "text-amber-600" : "text-slate-500")}>
+              {rateState === "loading"
+                ? "Fetching the exchange rate..."
+                : rateState === "error"
+                  ? "Couldn't fetch a rate right now. Type it in by hand."
+                  : rateInfo?.source === "manual"
+                    ? "Rate entered by hand."
+                    : rateInfo
+                      ? `${rateInfo.source} rate${rateInfo.rateDate ? ` for ${formatDay(rateInfo.rateDate, true)}` : ""}. You can change it.`
+                      : ""}
+            </p>
+            {converted ? (
+              <p className="mt-1 font-semibold tabular-nums">
+                = {formatMoney(converted, trip.currency)} <span className="font-normal text-slate-500">will be split</span>
+              </p>
+            ) : null}
+          </div>
+        )}
 
         {isSettlement ? (
           <>
@@ -375,7 +501,9 @@ export function ExpenseSheet({ expense, preset, onClose }: { expense: Expense | 
               </ul>
               {splitType === "exact" && total ? (
                 <p className={cx("mt-1.5 text-xs font-medium", remaining === 0 ? "text-emerald-600" : "text-amber-600")}>
-                  {remaining === 0 ? "✓ Amounts add up to the total" : `${remaining > 0 ? "Left to assign" : "Over by"}: ${formatMoney(Math.abs(remaining), trip.currency)}`}
+                  {remaining === 0
+                    ? `✓ Amounts add up to the total${foreign ? ` (in ${currency}; converted shares still add up exactly)` : ""}`
+                    : `${remaining > 0 ? "Left to assign" : "Over by"}: ${formatMoney(Math.abs(remaining), currency)}`}
                 </p>
               ) : preview && new Set(preview.values()).size > 1 ? (
                 <p className="mt-1.5 text-xs text-slate-500">Doesn&apos;t divide evenly - the extra paisa/cent goes to the first people so the total matches exactly.</p>

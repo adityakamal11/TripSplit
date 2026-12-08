@@ -16,7 +16,7 @@ export function exportCsv(state: TripState) {
   const order = members.map((m) => m.id);
   const name = (id: string) => state.members.find((m) => m.id === id)?.name ?? "?";
   const rows: unknown[][] = [
-    ["Date", "Title", "Category", "Type", "Amount", "Paid by", "Split", ...members.map((m) => `${m.name} share`), "Notes"],
+    ["Date", "Title", "Category", "Type", "Amount", "Original amount", "Exchange rate", "Paid by", "Split", ...members.map((m) => `${m.name} share`), "Notes"],
   ];
   for (const e of [...state.expenses].sort((a, b) => (a.spentOn < b.spentOn ? -1 : 1))) {
     const shares = computeShares(e, order);
@@ -26,6 +26,8 @@ export function exportCsv(state: TripState) {
       e.kind === "settlement" ? "repayment" : e.category,
       e.kind === "settlement" ? "repayment" : e.isPlanned ? "fixed cost" : "expense",
       amt(e.amount),
+      e.fx ? `${e.fx.currency} ${amt(e.fx.amount)}` : "",
+      e.fx ? `1 ${e.fx.currency} = ${e.fx.rate} ${state.trip.currency} (${e.fx.source}${e.fx.rateDate ? `, ${e.fx.rateDate}` : ""})` : "",
       name(e.paidBy),
       e.splitType,
       ...members.map((m) => (shares.has(m.id) ? amt(shares.get(m.id)!) : "")),

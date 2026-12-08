@@ -69,6 +69,8 @@ create table if not exists expenses (
   updated_at timestamptz not null default now()
 );
 create index if not exists expenses_trip_idx on expenses(trip_id, spent_on);
+-- Original currency, amount and the exchange rate used, for expenses entered in another currency.
+alter table expenses add column if not exists fx jsonb;
 
 create table if not exists activity (
   id bigserial primary key,

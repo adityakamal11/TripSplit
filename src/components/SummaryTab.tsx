@@ -64,7 +64,7 @@ export function SummaryTab() {
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4 print:block">
       <div className={cx("card flex flex-wrap items-center gap-3 p-4", closed ? "border-emerald-200 bg-emerald-50" : "")}>
-        {closed ? <PartyPopper className="h-6 w-6 text-emerald-600" /> : <Lock className="h-5 w-5 text-slate-400" />}
+        {closed ? <PartyPopper className="h-6 w-6 text-emerald-700" /> : <Lock className="h-5 w-5 text-slate-500" />}
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{closed ? "Final trip report" : "Live analysis"}</p>
           <p className="text-sm text-slate-600">
@@ -222,7 +222,7 @@ export function SummaryTab() {
                   </td>
                   <td className="py-2.5 text-right tabular-nums">{formatMoney(p.paid, cur)}</td>
                   <td className="py-2.5 text-right tabular-nums">{formatMoney(p.consumed, cur)}</td>
-                  <td className={cx("py-2.5 text-right font-semibold tabular-nums", p.net > 0 ? "text-pos" : p.net < 0 ? "text-neg" : "text-slate-400")}>
+                  <td className={cx("py-2.5 text-right font-semibold tabular-nums", p.net > 0 ? "text-pos" : p.net < 0 ? "text-neg" : "text-slate-500")}>
                     {p.net === 0 ? "settled" : p.net > 0 ? `gets ${formatMoney(p.net, cur)}` : `owes ${formatMoney(-p.net, cur)}`}
                   </td>
                 </tr>

@@ -94,7 +94,7 @@ export function RouteTab() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <h3 className="truncate font-semibold">{s.name}</h3>
-                        <span className="text-[11px] font-semibold tracking-wide text-slate-400 uppercase">
+                        <span className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
                           {isFirst ? "Origin" : isLast ? "Destination" : `Stop ${i}`}
                         </span>
                       </div>
@@ -110,7 +110,7 @@ export function RouteTab() {
                       </div>
                       {s.notes && (
                         <p className="mt-2 flex gap-1.5 text-sm text-slate-600">
-                          <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" /> {s.notes}
+                          <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" /> {s.notes}
                         </p>
                       )}
                     </div>

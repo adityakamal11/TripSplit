@@ -31,7 +31,7 @@ export function ExpensesTab() {
     <div>
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[12rem] flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-500" />
           <input className="input !pl-9" placeholder="Search expenses" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search expenses" />
         </div>
         <button className="btn-outline" onClick={() => exportCsv(state)} disabled={!expenses.length}>
@@ -71,13 +71,13 @@ export function ExpensesTab() {
             const dayTotal = list.filter((e) => e.kind !== "settlement").reduce((s, e) => s + e.amount, 0);
             return (
               <section key={day}>
-                <h3 className="mb-2 flex items-baseline justify-between px-1 text-sm">
+                <h2 className="mb-2 flex items-baseline justify-between px-1 text-sm">
                   <span className="font-semibold text-slate-700">
                     {n >= 1 && n <= 400 ? `Day ${n} · ` : ""}
                     {formatDay(day, true)}
                   </span>
                   <span className="text-slate-500 tabular-nums">{formatMoney(dayTotal, trip.currency)}</span>
-                </h3>
+                </h2>
                 <ul className="card divide-y divide-slate-100 overflow-hidden">
                   {list.map((e) => (
                     <ExpenseRow key={e.id} e={e} order={order} />
@@ -99,12 +99,12 @@ export function ExpensesTab() {
       return (
         <li>
           <button className="flex w-full items-center gap-3 p-3 text-left hover:bg-slate-50 sm:p-4" onClick={() => openExpense(e)}>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
               <HandCoins className="h-5 w-5" />
             </span>
             <span className="min-w-0 flex-1 text-sm">
               <span className="flex items-center gap-1.5 font-medium">
-                {payer?.name} <ArrowRight className="h-3.5 w-3.5 text-slate-400" /> {to?.name}
+                {payer?.name} <ArrowRight className="h-3.5 w-3.5 text-slate-500" /> {to?.name}
               </span>
               <span className="text-xs text-slate-500">Repayment</span>
             </span>
@@ -331,10 +331,10 @@ export function ExpenseSheet({ expense, preset, onClose }: { expense: Expense | 
       <fieldset disabled={readOnly || busy} className="grid gap-4">
         <div className="flex items-center gap-2 rounded-2xl bg-slate-50 px-4 py-3 focus-within:ring-4 focus-within:ring-brand-100">
           {isSettlement ? (
-            <span className="text-2xl font-semibold text-slate-400">{trip.currency}</span>
+            <span className="text-2xl font-semibold text-slate-500">{trip.currency}</span>
           ) : (
             <select
-              className="-ml-1 shrink-0 cursor-pointer rounded-lg bg-transparent text-2xl font-semibold text-slate-400 outline-none hover:text-slate-600"
+              className="-ml-1 shrink-0 cursor-pointer rounded-lg bg-transparent text-2xl font-semibold text-slate-500 outline-none hover:text-slate-600"
               value={currency}
               onChange={(e) => onCurrency(e.target.value)}
               aria-label="Currency"
@@ -384,7 +384,7 @@ export function ExpenseSheet({ expense, preset, onClose }: { expense: Expense | 
                 <RefreshCw className={cx("h-4 w-4", rateState === "loading" && "animate-spin")} />
               </button>
             </div>
-            <p className={cx("mt-1 text-xs", rateState === "error" ? "text-amber-600" : "text-slate-500")}>
+            <p className={cx("mt-1 text-xs", rateState === "error" ? "text-amber-700" : "text-slate-500")}>
               {rateState === "loading"
                 ? "Fetching the exchange rate..."
                 : rateState === "error"
@@ -476,7 +476,7 @@ export function ExpenseSheet({ expense, preset, onClose }: { expense: Expense | 
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-medium">{m.name}</span>
                           {!eligible && (
-                            <span className={cx("flex items-center gap-1 text-xs", on ? "text-amber-600" : "text-slate-400")}>
+                            <span className={cx("flex items-center gap-1 text-xs", on ? "text-amber-700" : "text-slate-500")}>
                               {on && <AlertTriangle className="h-3 w-3" />}
                               {dayOf(m.joinedAt, tz) > spentOn ? `joined ${formatDay(dayOf(m.joinedAt, tz))}` : "had left by then"}
                               {on ? " · included by admin" : ""}
@@ -500,7 +500,7 @@ export function ExpenseSheet({ expense, preset, onClose }: { expense: Expense | 
                 })}
               </ul>
               {splitType === "exact" && total ? (
-                <p className={cx("mt-1.5 text-xs font-medium", remaining === 0 ? "text-emerald-600" : "text-amber-600")}>
+                <p className={cx("mt-1.5 text-xs font-medium", remaining === 0 ? "text-emerald-700" : "text-amber-700")}>
                   {remaining === 0
                     ? `✓ Amounts add up to the total${foreign ? ` (in ${currency}; converted shares still add up exactly)` : ""}`
                     : `${remaining > 0 ? "Left to assign" : "Over by"}: ${formatMoney(Math.abs(remaining), currency)}`}

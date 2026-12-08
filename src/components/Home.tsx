@@ -90,7 +90,7 @@ export default function Home() {
   ];
 
   return (
-    <main className="min-h-dvh">
+    <main id="main" className="min-h-dvh">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
         <Link href="/" className="flex items-center gap-2 text-lg font-bold text-brand-900">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white">
@@ -134,7 +134,7 @@ export default function Home() {
                   <f.icon className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-slate-900">{f.title}</h3>
+                  <h2 className="font-semibold text-slate-900">{f.title}</h2>
                   <p className="text-sm text-slate-500">{f.text}</p>
                 </div>
               </div>
@@ -172,7 +172,7 @@ export default function Home() {
               <div className="flex flex-wrap gap-2">
                 {recent.map((t) => (
                   <Link key={t.code} href={`/t/${t.code}`} className="chip chip-off">
-                    {t.name} <span className="font-mono text-xs text-slate-400">{t.code}</span>
+                    {t.name} <span className="font-mono text-xs text-slate-500">{t.code}</span>
                   </Link>
                 ))}
               </div>

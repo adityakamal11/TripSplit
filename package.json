@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "tsc --noEmit",
     "test": "vitest run",
-    "db:setup": "node scripts/db-setup.mjs"
+    "check": "tsc --noEmit && vitest run"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",

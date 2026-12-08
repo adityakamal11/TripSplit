@@ -71,6 +71,7 @@ async function connectPglite(): Promise<Db> {
   const dir = process.env.PGLITE_DIR ?? (process.env.VERCEL ? undefined : "./.data/pglite");
   if (!process.env.VERCEL) console.warn(`[tripsplit] DATABASE_URL not set - using embedded PGlite at ${dir ?? "memory"}`);
   else console.warn("[tripsplit] DATABASE_URL not set - using in-memory PGlite. Data will NOT persist.");
+  if (dir) (await import("node:fs")).mkdirSync(dir, { recursive: true }); // first run on a fresh clone
   const db = new PGlite(dir, {
     parsers: {
       [types.DATE]: (v: string) => v,

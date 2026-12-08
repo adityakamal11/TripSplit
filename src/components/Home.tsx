@@ -3,7 +3,7 @@
 import { ArrowRight, CalendarRange, Clock3, Code2, MapPinned, Scale, Sparkles, Users, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api, getRecentTrips, rememberTrip, setToken, type RecentTrip } from "@/lib/client";
 import { CURRENCIES, parseAmount } from "@/lib/format";
 import { ErrorBox, Field, Spinner } from "./ui";
@@ -20,21 +20,23 @@ function plusDays(day: string, n: number) {
 
 export function useDemoLauncher() {
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
+  // false: idle, "creating": waiting for the server, "opening": trip created, navigating to it.
+  const [busy, setBusy] = useState<false | "creating" | "opening">(false);
   const [error, setError] = useState<string | null>(null);
-  const launch = async () => {
-    setBusy(true);
+  const launch = useCallback(async () => {
+    setBusy("creating");
     setError(null);
     try {
       const { code, token } = await api<{ code: string; token: string }>("/api/demo", { method: "POST" });
       setToken(code, token);
       rememberTrip(code, "Rajasthan Trip (demo)");
+      setBusy("opening");
       router.push(`/t/${code}`);
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
     }
-  };
+  }, [router]);
   return { launch, busy, error };
 }
 
@@ -42,7 +44,6 @@ export default function Home() {
   const router = useRouter();
   const [recent, setRecent] = useState<RecentTrip[]>([]);
   const [joinCode, setJoinCode] = useState("");
-  const demo = useDemoLauncher();
   useEffect(() => setRecent(getRecentTrips()), []);
 
   const start = today();
@@ -117,17 +118,14 @@ export default function Home() {
             report with the fewest payments needed.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <button className="btn-accent px-5 py-3 text-base" onClick={demo.launch} disabled={demo.busy}>
-              {demo.busy ? <Spinner /> : <Sparkles className="h-4 w-4" />} Try the demo trip
-            </button>
+            <Link href="/demo" className="btn-accent px-5 py-3 text-base">
+              <Sparkles className="h-4 w-4" /> Try the demo trip
+            </Link>
             <a href="#create" className="btn-outline px-5 py-3 text-base">
               Plan a new trip <ArrowRight className="h-4 w-4" />
             </a>
           </div>
-          <div className="mt-3">
-            <ErrorBox message={demo.error} />
-          </div>
-          <p className="mt-2 text-sm text-slate-500">The demo is a pre-filled Rajasthan trip with a late joiner. You get your own copy to play with.</p>
+          <p className="mt-3 text-sm text-slate-500">The demo is a pre-filled Rajasthan trip with a late joiner. You get your own copy to play with.</p>
 
           <div className="mt-10 grid gap-4 sm:grid-cols-2">
             {features.map((f) => (

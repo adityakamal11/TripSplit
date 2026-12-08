@@ -56,21 +56,37 @@ Reply with JSON only, matching exactly:
   }}`;
 
   try {
-    const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+    // gemini-2.5-flash is retired; this is the model Google now routes it to.
+    const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.5, maxOutputTokens: 800 },
+        generationConfig: { responseMimeType: "application/json", temperature: 0.5, maxOutputTokens: 4096 },
       }),
       signal: AbortSignal.timeout(15_000),
     });
     if (res.status === 429) return NextResponse.json({ error: "The AI free-tier limit was reached. Try again later." }, { status: 503 });
-    if (!res.ok) return NextResponse.json({ error: "AI suggestions are unavailable right now." }, { status: 502 });
+    if (!res.ok) {
+      // Log Google's reason (never the key) so a bad key or model name is easy to spot in the logs.
+      const detail = await res.text().catch(() => "");
+      console.error(`[suggest] Gemini ${model} returned ${res.status}: ${detail.slice(0, 300)}`);
+      const keyProblem = res.status === 400 && /API key/i.test(detail) || res.status === 401 || res.status === 403;
+      return NextResponse.json(
+        { error: keyProblem ? "AI suggestions are switched off: the AI key was rejected." : "AI suggestions are unavailable right now." },
+        { status: 502 },
+      );
+    }
     const json = await res.json();
     const text: string = json?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("") ?? "";
-    const parsed = JSON.parse(text.replace(/^```(json)?|```$/g, "").trim());
+    let parsed;
+    try {
+      parsed = JSON.parse(text.replace(/^```(json)?|```$/g, "").trim());
+    } catch {
+      console.error(`[suggest] Gemini ${model} gave unreadable JSON (finish: ${json?.candidates?.[0]?.finishReason}): ${text.slice(0, 200)}`);
+      throw new Error("bad json");
+    }
     const list = (v: unknown, n: number) => (Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, n).map((x) => clean(x, 140)) : []);
     const data: Suggestion = {
       summary: clean(parsed.summary, 240),
@@ -81,7 +97,8 @@ Reply with JSON only, matching exactly:
     };
     cache.set(cacheKey, { at: now, data });
     return NextResponse.json(data);
-  } catch {
+  } catch (err) {
+    if ((err as Error).message !== "bad json") console.error(`[suggest] request failed: ${(err as Error).message}`);
     return NextResponse.json({ error: "AI suggestions are unavailable right now." }, { status: 502 });
   }
 }

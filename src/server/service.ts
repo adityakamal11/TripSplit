@@ -196,25 +196,35 @@ async function mutate<T>(code: string, token: string | null, fn: (ctx: Ctx) => P
 
 export async function getTripState(code: string, token: string | null): Promise<TripState> {
   const db = await getDb();
-  const ctx = await loadCtx(db, code, token, false);
-  const [stops, expenses, activity] = await Promise.all([
-    db.query("select * from stops where trip_id = $1 order by position, id", [ctx.trip.id]),
-    db.query("select * from expenses where trip_id = $1 order by spent_on desc, created_at desc", [ctx.trip.id]),
-    db.query("select id, member_id, message, created_at from activity where trip_id = $1 order by created_at desc, id desc limit 60", [ctx.trip.id]),
+  // Every query looks the trip up by code itself, so they can all run at once: one database
+  // round trip instead of four. This is the request every page load and sync makes.
+  const c = code.toUpperCase();
+  const byCode = "(select id from trips where code = $1)";
+  const [trips, mrows, stops, expenses, activity] = await Promise.all([
+    db.query("select * from trips where code = $1", [c]),
+    db.query(`select * from members where trip_id = ${byCode} order by joined_at, id`, [c]),
+    db.query(`select * from stops where trip_id = ${byCode} order by position, id`, [c]),
+    db.query(`select * from expenses where trip_id = ${byCode} order by spent_on desc, created_at desc`, [c]),
+    db.query(
+      `select id, member_id, message, created_at from activity where trip_id = ${byCode} order by created_at desc, id desc limit 60`,
+      [c],
+    ),
   ]);
+  if (!trips.length) throw new ApiError(404, "Trip not found. Check the link or join code.");
+  const trip = mapTrip(trips[0]);
+  const mine = token ? mrows.find((r) => r.token === token) : undefined;
   const state: TripState = {
-    trip: ctx.trip,
-    members: ctx.members,
+    trip,
+    members: mrows.map(mapMember),
     stops: stops.map(mapStop),
     expenses: expenses.map(mapExpense),
     activity: activity.map(
       (r): Activity => ({ id: Number(r.id), memberId: (r.member_id as string) ?? null, message: r.message as string, createdAt: iso(r.created_at)! }),
     ),
-    me: ctx.me?.id ?? null,
+    me: (mine?.id as string) ?? null,
   };
-  if (ctx.trip.isDemo) {
-    const toks = await db.query<{ id: string; token: string }>("select id, token from members where trip_id = $1", [ctx.trip.id]);
-    state.demoTokens = Object.fromEntries(toks.map((t) => [t.id, t.token]));
+  if (trip.isDemo) {
+    state.demoTokens = Object.fromEntries(mrows.map((r) => [r.id as string, r.token as string]));
   }
   return state;
 }

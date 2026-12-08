@@ -156,7 +156,7 @@ See `.env.example`.
 | --- | --- | --- |
 | `DATABASE_URL` | **Yes in production** | Postgres connection string. On Supabase use the **Transaction pooler** URI (port 6543). |
 | `GEMINI_API_KEY` | No | Enables AI stop suggestions. Free key at https://aistudio.google.com/apikey |
-| `GEMINI_MODEL` | No | Defaults to `gemini-2.5-flash`. |
+| `GEMINI_MODEL` | No | Defaults to `gemini-3.5-flash-lite` (Google retired `gemini-2.5-flash`). |
 | `GEOCODING` | No | Set to `off` to disable OpenStreetMap geocoding. |
 | `DATABASE_SSL` | No | Set to `false` for a non-TLS Postgres. |
 

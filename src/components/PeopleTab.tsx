@@ -92,7 +92,7 @@ export function PeopleTab() {
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5 font-medium">
                     <span className="truncate">{m.name}</span>
-                    {m.id === me.id && <span className="text-sm text-slate-400">(you)</span>}
+                    {m.id === me.id && <span className="text-sm text-slate-500">(you)</span>}
                     {m.role === "admin" && (
                       <span className="badge bg-amber-50 text-amber-700">
                         <Crown className="h-3 w-3" /> Admin

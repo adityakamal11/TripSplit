@@ -18,7 +18,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import { initials } from "@/lib/format";
 import type { Category, TravelMode } from "@/lib/types";
 
@@ -37,7 +37,7 @@ export const CATEGORY_META: Record<Category, { label: string; icon: LucideIcon; 
   stay: { label: "Stay", icon: BedDouble, color: "#6366f1", bg: "bg-indigo-50 text-indigo-600" },
   food: { label: "Food", icon: UtensilsCrossed, color: "#f97316", bg: "bg-orange-50 text-orange-600" },
   transport: { label: "Transport", icon: Car, color: "#0ea5e9", bg: "bg-sky-50 text-sky-600" },
-  activities: { label: "Activities", icon: Ticket, color: "#10b981", bg: "bg-emerald-50 text-emerald-600" },
+  activities: { label: "Activities", icon: Ticket, color: "#10b981", bg: "bg-emerald-50 text-emerald-700" },
   shopping: { label: "Shopping", icon: ShoppingBag, color: "#ec4899", bg: "bg-pink-50 text-pink-600" },
   other: { label: "Other", icon: CircleEllipsis, color: "#94a3b8", bg: "bg-slate-100 text-slate-600" },
 };
@@ -66,7 +66,7 @@ export function EmptyState({ icon: Icon, title, text, action }: { icon: LucideIc
   return (
     <div className="flex flex-col items-center px-6 py-12 text-center">
       <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
-        <Icon className="h-7 w-7" />
+        <Icon className="h-7 w-7" aria-hidden />
       </div>
       <h3 className="font-semibold text-slate-900">{title}</h3>
       <p className="mt-1 max-w-xs text-sm text-slate-500">{text}</p>
@@ -74,6 +74,8 @@ export function EmptyState({ icon: Icon, title, text, action }: { icon: LucideIc
     </div>
   );
 }
+
+const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 /** Bottom sheet on mobile, centred dialog on larger screens. */
 export function Sheet({
@@ -92,9 +94,38 @@ export function Sheet({
   wide?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  // Keep the latest onClose without re-running the effects below (callers often pass an inline arrow).
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  // Remember what had focus before the dialog opened. Captured during render, because inputs inside
+  // the dialog may autofocus before any effect here runs.
+  const openerRef = useRef<HTMLElement | null>(null);
+  if (!open) openerRef.current = null;
+  else if (!openerRef.current && typeof document !== "undefined") openerRef.current = document.activeElement as HTMLElement | null;
+
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const opener = openerRef.current;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return onCloseRef.current();
+      if (e.key !== "Tab" || !ref.current) return;
+      // Keep keyboard focus inside the dialog while it is open.
+      const items = ref.current.querySelectorAll<HTMLElement>(FOCUSABLE);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -102,12 +133,13 @@ export function Sheet({
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
+      if (opener?.isConnected) opener.focus({ preventScroll: true }); // return focus to whatever opened the dialog
     };
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal aria-label={title}>
-      <div className="animate-fade absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onClick={onClose} />
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div className="animate-fade absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onClick={onClose} aria-hidden="true" />
       <div
         ref={ref}
         className={cx(
@@ -116,7 +148,7 @@ export function Sheet({
         )}
       >
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-          <h2 className="text-lg font-semibold">{title}</h2>
+          <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
           <button className="btn-ghost -mr-2 h-9 w-9 !p-0" onClick={onClose} aria-label="Close">
             <X className="h-5 w-5" />
           </button>
@@ -144,7 +176,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 top-3 z-[60] flex flex-col items-center gap-2 px-3" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-0 top-3 z-[60] flex flex-col items-center gap-2 px-3" role="status" aria-live="polite">
         {toasts.map((t) => (
           <div
             key={t.id}
@@ -173,5 +205,5 @@ export function Field({ label, children, hint }: { label: string; children: Reac
 
 export function ErrorBox({ message }: { message: string | null }) {
   if (!message) return null;
-  return <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{message}</div>;
+  return <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{message}</div>;
 }

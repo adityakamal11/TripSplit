@@ -104,7 +104,7 @@ export function OverviewTab() {
                   <Avatar name={m.name} color={m.color} size={28} dim={!!m.leftAt} />
                   <span className="truncate text-sm font-medium">
                     {m.name}
-                    {m.id === me.id && <span className="text-slate-400"> (you)</span>}
+                    {m.id === me.id && <span className="text-slate-500"> (you)</span>}
                   </span>
                 </span>
                 <div className="relative h-3 rounded-full bg-slate-100">
@@ -114,7 +114,7 @@ export function OverviewTab() {
                     style={{ width: `${pct}%` }}
                   />
                 </div>
-                <span className={cx("text-right text-sm font-semibold tabular-nums", b.net > 0 ? "text-pos" : b.net < 0 ? "text-neg" : "text-slate-400")}>
+                <span className={cx("text-right text-sm font-semibold tabular-nums", b.net > 0 ? "text-pos" : b.net < 0 ? "text-neg" : "text-slate-500")}>
                   {b.net === 0 ? "settled" : formatMoney(b.net, cur, { sign: true })}
                 </span>
               </li>
@@ -127,7 +127,7 @@ export function OverviewTab() {
             <ul className="mt-2 space-y-1.5 text-sm">
               {transfers.slice(0, 4).map((t, i) => (
                 <li key={i} className="flex items-center gap-2">
-                  <b>{members.get(t.from)?.name}</b> <ArrowRight className="h-3.5 w-3.5 text-slate-400" /> <b>{members.get(t.to)?.name}</b>
+                  <b>{members.get(t.from)?.name}</b> <ArrowRight className="h-3.5 w-3.5 text-slate-500" /> <b>{members.get(t.to)?.name}</b>
                   <span className="ml-auto font-semibold tabular-nums">{formatMoney(t.amount, cur)}</span>
                 </li>
               ))}
@@ -157,7 +157,7 @@ export function OverviewTab() {
                 <p className="text-sm font-medium">{s.name}</p>
                 <p className="text-xs text-slate-500">{formatLocalDateTime(s.arriveAt ?? s.departAt) || "No time set"}</p>
                 {Mode && (
-                  <p className="mt-1 flex items-center gap-1 text-xs text-slate-400">
+                  <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
                     <Mode className="h-3.5 w-3.5" /> {MODE_META[s.modeToNext!].label}
                   </p>
                 )}
@@ -169,7 +169,7 @@ export function OverviewTab() {
 
       <section className="card p-4 sm:p-5 lg:col-span-3">
         <h2 className="flex items-center gap-2 font-semibold">
-          <History className="h-4 w-4 text-slate-400" /> Recent activity
+          <History className="h-4 w-4 text-slate-500" /> Recent activity
         </h2>
         {activity.length === 0 ? (
           <EmptyState icon={History} title="Nothing yet" text="Changes made by anyone on the trip will show up here." />
@@ -181,7 +181,7 @@ export function OverviewTab() {
                 <li key={a.id} className="flex items-center gap-3 py-2.5 text-sm">
                   {m ? <Avatar name={m.name} color={m.color} size={26} /> : <span className="h-[26px] w-[26px] rounded-full bg-slate-200" />}
                   <span className="min-w-0 flex-1 text-slate-700">{a.message}</span>
-                  <span className="shrink-0 text-xs text-slate-400">{timeAgo(a.createdAt)}</span>
+                  <span className="shrink-0 text-xs text-slate-500">{timeAgo(a.createdAt)}</span>
                 </li>
               );
             })}

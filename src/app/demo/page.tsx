@@ -35,7 +35,7 @@ export default function DemoPage() {
   const created = busy === "opening";
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center p-5">
+    <main id="main" className="flex min-h-dvh flex-col items-center justify-center p-5">
       <Link href="/" className="mb-6 flex items-center gap-2 text-lg font-bold text-brand-900">
         <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white">
           <Scale className="h-5 w-5" />
@@ -74,7 +74,7 @@ export default function DemoPage() {
                       i < lit ? "border-brand-600 bg-brand-600" : "border-slate-300 bg-white",
                     )}
                   />
-                  <span className={cx("mt-2 text-xs font-medium transition-colors", i < lit ? "text-slate-800" : "text-slate-400")}>{stop}</span>
+                  <span className={cx("mt-2 text-xs font-medium transition-colors", i < lit ? "text-slate-800" : "text-slate-500")}>{stop}</span>
                 </li>
               ))}
             </ol>
@@ -110,7 +110,7 @@ export default function DemoPage() {
 
 function Step({ done, active = !done, label }: { done: boolean; active?: boolean; label: string }) {
   return (
-    <div className={cx("flex items-center gap-2.5", done ? "text-slate-700" : active ? "text-slate-900" : "text-slate-400")}>
+    <div className={cx("flex items-center gap-2.5", done ? "text-slate-700" : active ? "text-slate-900" : "text-slate-500")}>
       {done ? (
         <span className="flex h-4 w-4 items-center justify-center rounded-full bg-pos text-white">
           <Check className="h-3 w-3" strokeWidth={3} />

@@ -41,9 +41,11 @@ export async function POST(req: Request) {
   const now = Date.now();
   const recent = (hits.get(ip) ?? []).filter((t) => now - t < 60_000);
   if (recent.length >= 10) return NextResponse.json({ error: "Too many requests - try again in a minute." }, { status: 429 });
+  if (hits.size > 5000) hits.clear(); // bound memory on a long-lived instance
   hits.set(ip, [...recent, now]);
 
   const cacheKey = [place, next, mode, when].join("|").toLowerCase();
+  if (cache.size > 500) cache.clear();
   const hit = cache.get(cacheKey);
   if (hit && now - hit.at < 6 * 3600_000) return NextResponse.json(hit.data);
 

@@ -175,7 +175,7 @@ function TripAppInner({ code }: { code: string }) {
 
   if (loadError) {
     return (
-      <main className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
+      <main id="main" className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
         <h1 className="text-2xl font-bold text-brand-900">{loadError.status === 404 ? "Trip not found" : "Couldn't load this trip"}</h1>
         <p className="max-w-sm text-slate-600">{loadError.message}</p>
         <div className="flex gap-2">
@@ -198,7 +198,7 @@ function TripAppInner({ code }: { code: string }) {
     <Ctx.Provider value={ctx}>
       <div className="min-h-dvh pb-24 sm:pb-10">
         <TripHeader tab={tab} setTab={setTab} offline={offline} />
-        <main className="mx-auto max-w-5xl px-4 pt-4 sm:px-6">
+        <main id="main" className="mx-auto max-w-5xl px-4 pt-4 sm:px-6">
           {ctx.closed && tab !== "summary" && (
             <button onClick={() => setTab("summary")} className="mb-4 flex w-full items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-left text-sm text-emerald-800">
               <CheckCircle2 className="h-5 w-5 shrink-0" />
@@ -337,7 +337,7 @@ function JoinScreen({ state, onJoined }: { state: TripState; onJoined: () => Pro
   };
   const hadToken = typeof window !== "undefined" && !!getToken(trip.code);
   return (
-    <main className="flex min-h-dvh items-center justify-center p-4">
+    <main id="main" className="flex min-h-dvh items-center justify-center p-4">
       <div className="card w-full max-w-md p-6">
         <p className="text-sm font-semibold text-brand-600">You&apos;re invited to</p>
         <h1 className="mt-1 text-2xl font-bold text-brand-900">{trip.name}</h1>
@@ -371,7 +371,7 @@ function JoinScreen({ state, onJoined }: { state: TripState; onJoined: () => Pro
               {members.map((m) => (
                 <button key={m.id} className="chip chip-off" onClick={() => viewAs(m.id)}>
                   <Avatar name={m.name} color={m.color} size={20} /> {m.name}
-                  {m.role === "admin" && <span className="text-xs text-slate-400">admin</span>}
+                  {m.role === "admin" && <span className="text-xs text-slate-500">admin</span>}
                 </button>
               ))}
             </div>

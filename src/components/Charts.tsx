@@ -57,7 +57,7 @@ export function Donut({ data, currency, center }: { data: { label: string; value
           >
             <span className="h-3 w-3 shrink-0 rounded-sm" style={{ background: d.color }} />
             <span className="flex-1 text-slate-700">{d.label}</span>
-            <span className="text-slate-400 tabular-nums">{Math.round((d.value / total) * 100)}%</span>
+            <span className="text-slate-500 tabular-nums">{Math.round((d.value / total) * 100)}%</span>
             <span className="w-24 text-right font-semibold tabular-nums">{formatMoney(d.value, currency)}</span>
           </li>
         ))}
@@ -73,7 +73,7 @@ export function DayBars({ data, currency, startDate }: { data: { day: string; am
     <div>
       <div className="relative flex h-48 items-end gap-1.5 sm:gap-2" role="img" aria-label="Spending per day">
         <div className="absolute inset-x-0 border-t border-dashed border-slate-300" style={{ bottom: `${(avg / max) * 100}%` }}>
-          <span className="absolute -top-4 right-0 text-[10px] text-slate-400">avg {formatMoney(Math.round(avg), currency, { compact: true })}</span>
+          <span className="absolute -top-4 right-0 text-[10px] text-slate-500">avg {formatMoney(Math.round(avg), currency, { compact: true })}</span>
         </div>
         {data.map((d) => {
           const n = Math.round((Date.parse(d.day) - Date.parse(startDate)) / 86_400_000) + 1;

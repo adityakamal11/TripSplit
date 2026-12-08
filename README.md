@@ -15,6 +15,34 @@ Built for the GDG IIT Patna × Hack2Skill *PromptWars* problem statement.
 | --- | --- | --- |
 | ![Mobile summary](docs/screenshots/m-summary.png) | ![Mobile add](docs/screenshots/m-add.png) | ![Expenses](docs/screenshots/expenses.png) |
 
+## Submission summary
+
+| | |
+| --- | --- |
+| **Chosen vertical** | **TripSplit**: group trip planning with fair, time-aware expense splitting. Persona: a group of friends on a multi-stop road trip where people join late or leave early, and one person (the trip admin) keeps things organised. |
+| **Approach and logic** | Model the trip as a timeline. Every member has a join time and an optional leave time, every expense has a date, and the app decides from that context who should share each cost (see [the late-joiner rule](#late-joiner--early-leaver-rule)). Money is stored as integer paise, splits use largest-remainder rounding, and settlement uses an exact algorithm that finds the **fewest possible payments**. The same pure TypeScript logic runs in the browser (live previews) and on the server (validation and permissions), so the UI can never disagree with what is saved. |
+| **How it works** | Create a trip, share the 6-character code or link, and friends join from any phone. Plan the route stop by stop with a travel mode per leg, log expenses as you go, and watch live balances. When the trip ends the admin closes it and gets totals, charts and a minimal "who pays whom" plan with one-tap UPI payments. Try it in one click at [/demo](https://tripsplit-blue.vercel.app/demo). |
+| **Context-aware decisions** | Who is pre-selected for an expense depends on its date and who was on the trip that day; admins can override, members can't. Foreign-currency expenses fetch the exchange rate for that day. Optional AI ideas suggest places, food and travel time for each stop. |
+
+### Assumptions
+
+- Eligibility is decided per **calendar day in the trip's time zone**: someone who joins at 3 pm on Day 4 shares Day 4 costs by default (the admin can exclude them).
+- Joining needs only a name and the trip code, so there are no accounts or passwords. Each device gets a secret member token, sent as a header on every request and checked on the server.
+- One base currency per trip. Other currencies are converted once, at save time, with the rate stored alongside the expense.
+- Fixed or pre-booked costs (hotels, rentals) are charged to the people the admin picks, even if they are absent that day.
+- Settlement is suggested, not enforced: people record repayments when they actually pay.
+
+## How it meets the evaluation criteria
+
+| Criterion | What we did |
+| --- | --- |
+| **Code quality** | Strict TypeScript throughout (`npm run lint` type-checks with `tsc --noEmit`). Pure, framework-free money logic in `src/lib/`, data access and permissions in `src/server/`, UI in `src/components/`. One error type (`ApiError`) and one response wrapper (`handle`) for every API route. |
+| **Security** | All writes are validated and authorised on the server (role checks, eligibility, length limits, date checks), and SQL is always parameterised. Strict security headers on every response: Content-Security-Policy, `X-Frame-Options: DENY`, `nosniff`, Referrer-Policy, Permissions-Policy and HSTS. Request bodies are capped at 64 KB, AI suggestions are rate-limited per IP, internal errors never leak details to the client, and no secrets are committed (see `.env.example`). |
+| **Efficiency** | A full trip loads in **one database round trip**, and clients poll a cheap version number instead of refetching. The demo trip is seeded in a single query. Settlement uses an exact bitmask DP for up to 18 people and greedy beyond that. Charts are hand-written SVG, with no chart library. |
+| **Testing** | 58 automated tests with Vitest (`npm test`): money and rounding, late-joiner rules, settlement minimality (including randomised checks), currency conversion, UPI links, formatting and input parsing, the HTTP layer, and DB integration tests for permissions, concurrency (version conflicts) and stop ordering, run against an embedded Postgres. |
+| **Accessibility** | WCAG 2.1 AA colour contrast (checked with axe-core), semantic landmarks and heading order, a "Skip to content" link, labelled form fields and icon buttons, dialogs with `aria-modal`, focus trapping and focus return, `role="alert"` errors and live-region toasts, visible keyboard focus rings, and support for `prefers-reduced-motion`. |
+| **Problem statement alignment** | Every core requirement and edge case of the brief is mapped to code and tests in the tables below, and the sample scenario from the brief is the pre-filled demo. |
+
 ---
 
 ## Features
@@ -175,6 +203,15 @@ No secrets are committed; `.env*` files are git-ignored.
 
 > Without `DATABASE_URL`, a Vercel deployment falls back to in-memory PGlite and **data won't persist** between requests on different instances. Always set it in production.
 
+### Google Cloud Run
+
+The repo includes a `Dockerfile`. From the repo folder:
+
+```bash
+gcloud run deploy tripsplit --source . --region asia-south1 --allow-unauthenticated \
+  --set-env-vars DATABASE_URL="postgres://..."
+```
+
 ## Project structure
 
 ```
@@ -183,7 +220,7 @@ src/
   components/          UI: TripApp shell + Overview, Route, Expenses, People, Summary tabs
   lib/                 shared, pure logic: money.ts, settle.ts, analytics.ts, types, formatting
   server/              db.ts (Postgres/PGlite), service.ts (operations + permissions), demo.ts, geo.ts
-tests/                 unit tests (money/settlement) + DB integration tests
+tests/                 unit tests (money, settlement, fx, UPI, formatting, HTTP) + DB integration tests
 supabase/schema.sql    reference schema
 ```
 

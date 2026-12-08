@@ -77,7 +77,7 @@ export function SuggestionsSheet({ stop, onClose }: { stop: Stop; onClose: () =>
               <p className="mt-1">{data.travelToNext}</p>
             </div>
           )}
-          <p className="text-xs text-slate-400">AI-generated suggestions - double-check timings and opening hours.</p>
+          <p className="text-xs text-slate-500">AI-generated suggestions - double-check timings and opening hours.</p>
         </div>
       )}
     </Sheet>

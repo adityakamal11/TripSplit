@@ -74,7 +74,7 @@ Reply with JSON only, matching exactly:
       // Log Google's reason (never the key) so a bad key or model name is easy to spot in the logs.
       const detail = await res.text().catch(() => "");
       console.error(`[suggest] Gemini ${model} returned ${res.status}: ${detail.slice(0, 300)}`);
-      const keyProblem = res.status === 400 && /API key/i.test(detail) || res.status === 401 || res.status === 403;
+      const keyProblem = (res.status === 400 && /API key/i.test(detail)) || res.status === 401 || res.status === 403;
       return NextResponse.json(
         { error: keyProblem ? "AI suggestions are switched off: the AI key was rejected." : "AI suggestions are unavailable right now." },
         { status: 502 },
@@ -89,7 +89,13 @@ Reply with JSON only, matching exactly:
       console.error(`[suggest] Gemini ${model} gave unreadable JSON (finish: ${json?.candidates?.[0]?.finishReason}): ${text.slice(0, 200)}`);
       throw new Error("bad json");
     }
-    const list = (v: unknown, n: number) => (Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, n).map((x) => clean(x, 140)) : []);
+    const list = (v: unknown, n: number) =>
+      Array.isArray(v)
+        ? v
+            .filter((x) => typeof x === "string")
+            .slice(0, n)
+            .map((x) => clean(x, 140))
+        : [];
     const data: Suggestion = {
       summary: clean(parsed.summary, 240),
       places: list(parsed.places, 5),

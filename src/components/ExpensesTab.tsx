@@ -132,7 +132,8 @@ export function ExpensesTab() {
               )}
             </span>
             <span className="block truncate text-xs text-slate-500">
-              {payer?.id === me.id ? "You" : payer?.name} paid · {e.splitType === "exact" ? "exact split" : "split"} {everyone ? "with everyone" : `between ${names.join(", ")}`}
+              {payer?.id === me.id ? "You" : payer?.name} paid · {e.splitType === "exact" ? "exact split" : "split"}{" "}
+              {everyone ? "with everyone" : `between ${names.join(", ")}`}
             </span>
           </span>
           <span className="text-right">
@@ -195,23 +196,26 @@ export function ExpenseSheet({ expense, preset, onClose }: { expense: Expense | 
   // Suggest an exchange rate for the chosen currency and day. If the lookup fails the person
   // simply types the rate in; nothing else depends on the network.
   const fetchSeq = useRef(0);
-  const fetchRate = useCallback(async (cur: string, day: string) => {
-    const seq = ++fetchSeq.current;
-    setRateState("loading");
-    try {
-      const res = await fetch(`/api/fx?from=${cur}&to=${trip.currency}&date=${day}`, { cache: "no-store" });
-      const j = await res.json();
-      if (seq !== fetchSeq.current) return;
-      if (!res.ok || !j.rate) throw new Error();
-      setRate(j.rate);
-      setRateInfo({ source: j.source, rateDate: j.rateDate ?? null });
-      setRateState("idle");
-    } catch {
-      if (seq !== fetchSeq.current) return;
-      setRateInfo(null);
-      setRateState("error");
-    }
-  }, [trip.currency]);
+  const fetchRate = useCallback(
+    async (cur: string, day: string) => {
+      const seq = ++fetchSeq.current;
+      setRateState("loading");
+      try {
+        const res = await fetch(`/api/fx?from=${cur}&to=${trip.currency}&date=${day}`, { cache: "no-store" });
+        const j = await res.json();
+        if (seq !== fetchSeq.current) return;
+        if (!res.ok || !j.rate) throw new Error();
+        setRate(j.rate);
+        setRateInfo({ source: j.source, rateDate: j.rateDate ?? null });
+        setRateState("idle");
+      } catch {
+        if (seq !== fetchSeq.current) return;
+        setRateInfo(null);
+        setRateState("error");
+      }
+    },
+    [trip.currency],
+  );
   const skipFirst = useRef(!!fx0);
   useEffect(() => {
     if (skipFirst.current) {
@@ -266,7 +270,9 @@ export function ExpenseSheet({ expense, preset, onClose }: { expense: Expense | 
     if (!isSettlement && !title.trim()) return setError("Add a short title, e.g. “Dinner”.");
     if (!selected.length) return setError(isSettlement ? "Choose who received the money." : "Select at least one person to split with.");
     if (splitType === "exact" && !isSettlement && remaining !== 0) {
-      return setError(`Exact amounts must add up to the total. ${remaining > 0 ? "Still to assign" : "Over by"}: ${formatMoney(Math.abs(remaining), currency)}.`);
+      return setError(
+        `Exact amounts must add up to the total. ${remaining > 0 ? "Still to assign" : "Over by"}: ${formatMoney(Math.abs(remaining), currency)}.`,
+      );
     }
     const participants = selected.map((id) => ({
       memberId: id,
@@ -506,7 +512,9 @@ export function ExpenseSheet({ expense, preset, onClose }: { expense: Expense | 
                     : `${remaining > 0 ? "Left to assign" : "Over by"}: ${formatMoney(Math.abs(remaining), currency)}`}
                 </p>
               ) : preview && new Set(preview.values()).size > 1 ? (
-                <p className="mt-1.5 text-xs text-slate-500">Doesn&apos;t divide evenly - the extra paisa/cent goes to the first people so the total matches exactly.</p>
+                <p className="mt-1.5 text-xs text-slate-500">
+                  Doesn&apos;t divide evenly - the extra paisa/cent goes to the first people so the total matches exactly.
+                </p>
               ) : null}
             </div>
 

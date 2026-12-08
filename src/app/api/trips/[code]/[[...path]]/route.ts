@@ -13,7 +13,7 @@
 //   PATCH  /api/trips/:code/expenses/:id
 //   DELETE /api/trips/:code/expenses/:id
 
-import { ApiError } from "@/server/service";
+import { ApiError } from "@/server/errors";
 import * as svc from "@/server/service";
 import { handle, readJson, tokenFrom } from "@/server/http";
 

@@ -36,7 +36,7 @@ Built for the GDG IIT Patna × Hack2Skill *PromptWars* problem statement.
 
 | Criterion | What we did |
 | --- | --- |
-| **Code quality** | Strict TypeScript throughout (`npm run lint` type-checks with `tsc --noEmit`). Pure, framework-free money logic in `src/lib/`, data access and permissions in `src/server/`, UI in `src/components/`. One error type (`ApiError`) and one response wrapper (`handle`) for every API route. |
+| **Code quality** | Strict TypeScript throughout with no `any`. ESLint (Next.js core-web-vitals + typescript-eslint) and Prettier are configured and clean; `npm run check` runs lint, type check, format check and tests in one go. Pure, framework-free money logic in `src/lib/`, data access and permissions in `src/server/`, UI in `src/components/`. One error type (`ApiError`) and one response wrapper (`handle`) for every API route. |
 | **Security** | All writes are validated and authorised on the server (role checks, eligibility, length limits, date checks), and SQL is always parameterised. Strict security headers on every response: Content-Security-Policy, `X-Frame-Options: DENY`, `nosniff`, Referrer-Policy, Permissions-Policy and HSTS. Request bodies are capped at 64 KB, AI suggestions are rate-limited per IP, internal errors never leak details to the client, and no secrets are committed (see `.env.example`). |
 | **Efficiency** | A full trip loads in **one database round trip**, and clients poll a cheap version number instead of refetching. The demo trip is seeded in a single query. Settlement uses an exact bitmask DP for up to 18 people and greedy beyond that. Charts are hand-written SVG, with no chart library. |
 | **Testing** | 58 automated tests with Vitest (`npm test`): money and rounding, late-joiner rules, settlement minimality (including randomised checks), currency conversion, UPI links, formatting and input parsing, the HTTP layer, and DB integration tests for permissions, concurrency (version conflicts) and stop ordering, run against an embedded Postgres. |
@@ -168,10 +168,14 @@ npm run dev
 
 Open http://localhost:3000. Without a `DATABASE_URL`, data is stored in an embedded PGlite database under `./.data/`. To use a real Postgres, copy `.env.example` to `.env.local` and set `DATABASE_URL`. The schema is created automatically on first connection (reference copy in `supabase/schema.sql`).
 
-Tests:
+Quality checks:
 
 ```bash
-npm test
+npm run lint         # ESLint (eslint.config.mjs)
+npm run typecheck    # tsc --noEmit, strict mode
+npm run format:check # Prettier (.prettierrc.json)
+npm test             # Vitest unit + integration tests
+npm run check        # all of the above
 ```
 
 To run the integration tests against a real Postgres instead of in-memory PGlite:
@@ -219,7 +223,14 @@ src/
   app/                 pages (/, /t/[code], /demo) and API route handlers
   components/          UI: TripApp shell + Overview, Route, Expenses, People, Summary tabs
   lib/                 shared, pure logic: money.ts, settle.ts, analytics.ts, types, formatting
-  server/              db.ts (Postgres/PGlite), service.ts (operations + permissions), demo.ts, geo.ts
+  server/              server-only code, never bundled for the browser
+    service.ts         trip, member, stop and expense operations + permission checks
+    validate.ts        request-body validators (throw ApiError 400)
+    rows.ts            database row -> domain type mappers
+    errors.ts          ApiError (HTTP status + message)
+    http.ts            shared JSON response wrapper for route handlers
+    db.ts, schema.ts   Postgres/PGlite connection and auto-migrating schema
+    demo.ts, geo.ts    demo trip seeding, place geocoding
 tests/                 unit tests (money, settlement, fx, UPI, formatting, HTTP) + DB integration tests
 supabase/schema.sql    reference schema
 ```

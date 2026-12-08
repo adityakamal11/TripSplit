@@ -25,10 +25,18 @@ describe("exchange rates", () => {
   it("converts exact shares so they add up exactly to the converted total", () => {
     const rates = ["83.45", "0.0112", "1.33333333", "3.14159265", "0.5", "12.3456789"];
     for (const rate of rates) {
-      for (const amounts of [[1, 1, 1], [100, 33, 67, 1], [3333, 3333, 3334], [1, 2, 3, 4, 5, 6, 7, 8, 9]]) {
+      for (const amounts of [
+        [1, 1, 1],
+        [100, 33, 67, 1],
+        [3333, 3333, 3334],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9],
+      ]) {
         const items = amounts.map((amount, i) => ({ memberId: `m${i}`, amount }));
         const out = convertShares(items, rate);
-        const total = convertMinor(amounts.reduce((a, b) => a + b, 0), rate);
+        const total = convertMinor(
+          amounts.reduce((a, b) => a + b, 0),
+          rate,
+        );
         expect(out.reduce((s, p) => s + p.amount, 0)).toBe(total);
         // each share is within one minor unit of its exact converted value
         out.forEach((p, i) => expect(Math.abs(p.amount - amounts[i] * Number(rate))).toBeLessThan(1));
@@ -37,7 +45,14 @@ describe("exchange rates", () => {
   });
 
   it("is deterministic: leftover units go to the largest remainders, ties to the earlier person", () => {
-    const out = convertShares([{ memberId: "a", amount: 1 }, { memberId: "b", amount: 1 }, { memberId: "c", amount: 1 }], "0.5");
+    const out = convertShares(
+      [
+        { memberId: "a", amount: 1 },
+        { memberId: "b", amount: 1 },
+        { memberId: "c", amount: 1 },
+      ],
+      "0.5",
+    );
     // total 3 * 0.5 = 1.5 -> 2; floors are 0,0,0; all remainders equal -> first two get 1
     expect(out.map((p) => p.amount)).toEqual([1, 1, 0]);
   });

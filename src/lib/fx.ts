@@ -6,8 +6,34 @@
 // math is done on integers (BigInt), never on floating point numbers.
 
 export const FX_CURRENCIES = [
-  "INR", "USD", "EUR", "GBP", "AED", "SGD", "THB", "JPY", "AUD", "CAD", "CHF", "CNY", "HKD", "IDR",
-  "KRW", "LKR", "MYR", "NPR", "NZD", "PHP", "QAR", "SAR", "VND", "ZAR", "BTN", "MVR", "TRY", "SEK",
+  "INR",
+  "USD",
+  "EUR",
+  "GBP",
+  "AED",
+  "SGD",
+  "THB",
+  "JPY",
+  "AUD",
+  "CAD",
+  "CHF",
+  "CNY",
+  "HKD",
+  "IDR",
+  "KRW",
+  "LKR",
+  "MYR",
+  "NPR",
+  "NZD",
+  "PHP",
+  "QAR",
+  "SAR",
+  "VND",
+  "ZAR",
+  "BTN",
+  "MVR",
+  "TRY",
+  "SEK",
 ] as const;
 
 const DECIMALS = 8;

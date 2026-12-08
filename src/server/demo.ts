@@ -94,7 +94,14 @@ export async function createDemoTrip() {
     ["Udaipur", `${day(5)}T14:00`, `${day(6)}T18:00`, null, "Lake Pichola boat ride, City Palace.", 24.5854, 73.7125],
   ];
   const stops = stopRows.map(([name, arrive_at, depart_at, mode_to_next, notes, lat, lng], position) => ({
-    name, position, arrive_at, depart_at, mode_to_next, notes, lat, lng,
+    name,
+    position,
+    arrive_at,
+    depart_at,
+    mode_to_next,
+    notes,
+    lat,
+    lng,
   }));
 
   const all3 = [aman, riya, karan];
@@ -112,11 +119,33 @@ export async function createDemoTrip() {
     ["Lunch at Sunset Café", 1600_00, "food", day(4), neha, "equal", eq(all4), false, ""],
     ["Bus to Udaipur", 2000_00, "transport", day(5), neha, "equal", eq(all4), false, ""],
     ["Udaipur lake-view hotel", 7200_00, "stay", day(5), aman, "equal", eq(all4), true, ""],
-    ["Bandhani shopping", 3350_00, "shopping", day(6), riya, "exact", ex([[riya, 2100_00], [neha, 1250_00]]), false, "Only Riya and Neha shopped."],
+    [
+      "Bandhani shopping",
+      3350_00,
+      "shopping",
+      day(6),
+      riya,
+      "exact",
+      ex([
+        [riya, 2100_00],
+        [neha, 1250_00],
+      ]),
+      false,
+      "Only Riya and Neha shopped.",
+    ],
     ["Lake Pichola boat ride", 1400_00, "activities", day(6), karan, "equal", eq(all4), false, ""],
   ];
   const expenses = expenseRows.map(([title, amount, category, spent_on, paid_by, split_type, participants, is_planned, notes]) => ({
-    title, amount, category, spent_on, paid_by, split_type, participants, is_planned, notes, created_at: `${spent_on}T20:00:00+05:30`,
+    title,
+    amount,
+    category,
+    spent_on,
+    paid_by,
+    split_type,
+    participants,
+    is_planned,
+    notes,
+    created_at: `${spent_on}T20:00:00+05:30`,
   }));
 
   const log: [string, string, string][] = [
@@ -135,9 +164,7 @@ export async function createDemoTrip() {
   // A clash on the 6-character code inserts nothing (on conflict do nothing); retry with a new code.
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = makeCode();
-    const [r] = await db.query<{ trips: number }>(INSERT_DEMO_SQL, [
-      tripId, code, day(1), day(6), json(members), json(stops), json(expenses), json(activity),
-    ]);
+    const [r] = await db.query<{ trips: number }>(INSERT_DEMO_SQL, [tripId, code, day(1), day(6), json(members), json(stops), json(expenses), json(activity)]);
     if (Number(r.trips) === 1) return { code, token };
   }
   throw new Error("Could not allocate a trip code for the demo.");

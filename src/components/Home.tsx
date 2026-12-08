@@ -114,8 +114,8 @@ export default function Home() {
             <span className="text-brand-600">Settling up should be too.</span>
           </h1>
           <p className="mt-4 max-w-xl text-lg text-slate-600">
-            Plan a route with many stops, add friends who join late or leave early, log costs in a couple of taps, and get a fair end-of-trip
-            report with the fewest payments needed.
+            Plan a route with many stops, add friends who join late or leave early, log costs in a couple of taps, and get a fair end-of-trip report with the
+            fewest payments needed.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link href="/demo" className="btn-accent px-5 py-3 text-base">
@@ -147,7 +147,10 @@ export default function Home() {
               className="mt-3 flex gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
-                const c = joinCode.trim().toUpperCase().replace(/.*\/T\//i, "");
+                const c = joinCode
+                  .trim()
+                  .toUpperCase()
+                  .replace(/.*\/T\//i, "");
                 if (c) router.push(`/t/${c}`);
               }}
             >
@@ -225,9 +228,7 @@ export default function Home() {
           </div>
         </form>
       </section>
-      <footer className="border-t border-slate-200 py-6 text-center text-sm text-slate-500">
-        TripSplit · built for GDG IIT Patna × Hack2Skill PromptWars
-      </footer>
+      <footer className="border-t border-slate-200 py-6 text-center text-sm text-slate-500">TripSplit · built for GDG IIT Patna × Hack2Skill PromptWars</footer>
     </main>
   );
 }

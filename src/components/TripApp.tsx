@@ -200,7 +200,10 @@ function TripAppInner({ code }: { code: string }) {
         <TripHeader tab={tab} setTab={setTab} offline={offline} />
         <main id="main" className="mx-auto max-w-5xl px-4 pt-4 sm:px-6">
           {ctx.closed && tab !== "summary" && (
-            <button onClick={() => setTab("summary")} className="mb-4 flex w-full items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-left text-sm text-emerald-800">
+            <button
+              onClick={() => setTab("summary")}
+              className="mb-4 flex w-full items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-left text-sm text-emerald-800"
+            >
               <CheckCircle2 className="h-5 w-5 shrink-0" />
               <span>
                 <b>This trip is closed.</b> The final report and settlement are ready. Tap to view.

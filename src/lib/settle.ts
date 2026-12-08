@@ -26,8 +26,14 @@ function cmpEntry(a: Entry, b: Entry) {
 
 /** Greedy settlement of a group whose balances sum to zero. Produces at most n-1 transfers. */
 function greedy(entries: Entry[]): Transfer[] {
-  const creditors = entries.filter((e) => e.net > 0).map((e) => ({ ...e })).sort(cmpEntry);
-  const debtors = entries.filter((e) => e.net < 0).map((e) => ({ ...e })).sort(cmpEntry);
+  const creditors = entries
+    .filter((e) => e.net > 0)
+    .map((e) => ({ ...e }))
+    .sort(cmpEntry);
+  const debtors = entries
+    .filter((e) => e.net < 0)
+    .map((e) => ({ ...e }))
+    .sort(cmpEntry);
   const out: Transfer[] = [];
   let i = 0;
   let j = 0;

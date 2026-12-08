@@ -1,15 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { daysBetween } from "../src/lib/analytics";
-import {
-  formatDay,
-  formatDuration,
-  formatLocalDateTime,
-  formatMoney,
-  initials,
-  minorToInput,
-  parseAmount,
-  tripDayNumber,
-} from "../src/lib/format";
+import { formatDay, formatDuration, formatLocalDateTime, formatMoney, initials, minorToInput, parseAmount, tripDayNumber } from "../src/lib/format";
 
 describe("parseAmount (user input -> minor units)", () => {
   it("accepts plain, comma-grouped and decimal amounts", () => {

@@ -31,9 +31,9 @@ with t as (
   returning id
 ),
 m as (
-  insert into members (id, trip_id, name, role, token, color, joined_at)
-  select r.id, t.id, r.name, r.role, r.token, r.color, r.joined_at
-  from t, jsonb_to_recordset($5::jsonb) as r(id uuid, name text, role text, token text, color text, joined_at timestamptz)
+  insert into members (id, trip_id, name, role, token, color, joined_at, upi_id)
+  select r.id, t.id, r.name, r.role, r.token, r.color, r.joined_at, r.upi_id
+  from t, jsonb_to_recordset($5::jsonb) as r(id uuid, name text, role text, token text, color text, joined_at timestamptz, upi_id text)
   returning 1
 ),
 s as (
@@ -76,9 +76,11 @@ export async function createDemoTrip() {
   const tripId = randomUUID();
   const [aman, riya, karan, neha] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
   const token = makeToken();
+  // Demo UPI IDs use the made-up "@demo" handle, which no bank owns, so a real UPI app rejects
+  // them instead of paying a stranger. Karan has none, to show the "no UPI ID yet" state.
   const members = [
-    { id: aman, name: "Aman", role: "admin", token, color: MEMBER_COLORS[0], joined_at: at(1, "08:00") },
-    { id: riya, name: "Riya", role: "member", token: makeToken(), color: MEMBER_COLORS[1], joined_at: at(1, "08:10") },
+    { id: aman, name: "Aman", role: "admin", token, color: MEMBER_COLORS[0], joined_at: at(1, "08:00"), upi_id: "aman@demo" },
+    { id: riya, name: "Riya", role: "member", token: makeToken(), color: MEMBER_COLORS[1], joined_at: at(1, "08:10"), upi_id: "riya@demo" },
     { id: karan, name: "Karan", role: "member", token: makeToken(), color: MEMBER_COLORS[2], joined_at: at(1, "08:20") },
     { id: neha, name: "Neha", role: "member", token: makeToken(), color: MEMBER_COLORS[3], joined_at: at(4, "11:00") }, // late joiner, Day 4
   ];

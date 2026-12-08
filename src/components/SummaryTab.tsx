@@ -1,32 +1,54 @@
 "use client";
 
-import { ArrowRight, Check, CheckCircle2, Copy, Download, Lock, PartyPopper, Printer, Receipt, Unlock } from "lucide-react";
+import { ArrowRight, Check, CheckCircle2, Copy, Download, IndianRupee, Lock, PartyPopper, Printer, Receipt, Unlock } from "lucide-react";
 import { useMemo, useState } from "react";
 import { analyzeTrip } from "@/lib/analytics";
 import { exportCsv } from "@/lib/csv";
 import { formatDay, formatMoney } from "@/lib/format";
+import type { Member } from "@/lib/types";
+import { upiSupported } from "@/lib/upi";
 import { useTrip } from "./TripApp";
 import { DayBars, Donut, PaidVsConsumed } from "./Charts";
+import { UpiPaySheet } from "./UpiPay";
 import { Avatar, CATEGORY_META, cx, EmptyState, Spinner, useToast } from "./ui";
 
 export function SummaryTab() {
-  const { state, me, members, isAdmin, closed, act, openExpense, today } = useTrip();
+  const { state, me, members, isAdmin, closed, act, openExpense, today, setTab } = useTrip();
   const { trip } = state;
   const toast = useToast();
   const cur = trip.currency;
   const a = useMemo(() => analyzeTrip(state.members, state.expenses, trip), [state.members, state.expenses, trip]);
   const [busy, setBusy] = useState(false);
   const name = (id: string) => members.get(id)?.name ?? "?";
+  const upi = upiSupported(cur);
+  const [paying, setPaying] = useState<{ from: Member; to: Member & { upiId: string }; amount: number } | null>(null);
+  const markPaid = (t: { from: string; to: string; amount: number }) =>
+    openExpense(null, {
+      kind: "settlement",
+      paidBy: t.from,
+      amount: t.amount,
+      participants: [{ memberId: t.to, amount: t.amount }],
+      spentOn: today,
+    });
 
   const toggleClosed = async () => {
-    if (!closed && !confirm("Close the trip? Expenses and the route will be locked, and the final settlement will be shown to everyone. You can reopen it later.")) return;
+    if (
+      !closed &&
+      !confirm("Close the trip? Expenses and the route will be locked, and the final settlement will be shown to everyone. You can reopen it later.")
+    )
+      return;
     setBusy(true);
     await act("", "PATCH", { action: closed ? "reopen" : "close" }, closed ? "Trip reopened" : "Trip closed - final report ready");
     setBusy(false);
   };
   const settlementText = () =>
     `${trip.name} - settle up\n` +
-    a.settlement.map((t) => `• ${name(t.from)} pays ${name(t.to)} ${formatMoney(t.amount, cur)}`).join("\n") +
+    a.settlement
+      .map((t) => {
+        const upiId = upi ? members.get(t.to)?.upiId : null;
+        return `• ${name(t.from)} pays ${name(t.to)} ${formatMoney(t.amount, cur)}${upiId ? ` (UPI: ${upiId})` : ""}`;
+      })
+      .join("\n") +
     `\nTotal trip cost: ${formatMoney(a.total, cur)}`;
 
   if (!state.expenses.length) {
@@ -79,7 +101,8 @@ export function SummaryTab() {
       <section className="card p-5">
         <h2 className="font-semibold">Settlement plan</h2>
         <p className="text-sm text-slate-500">
-          The fewest payments that settle everything ({a.settlement.length} {a.settlement.length === 1 ? "payment" : "payments"}). Circular debts are cancelled out.
+          The fewest payments that settle everything ({a.settlement.length} {a.settlement.length === 1 ? "payment" : "payments"}). Circular debts are cancelled
+          out.
         </p>
         {a.settlement.length === 0 ? (
           <p className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-sm font-medium text-emerald-700">
@@ -92,7 +115,10 @@ export function SummaryTab() {
               const to = members.get(t.to)!;
               const involved = t.from === me.id || t.to === me.id;
               return (
-                <li key={i} className={cx("flex flex-wrap items-center gap-3 rounded-2xl border p-3", involved ? "border-brand-200 bg-brand-50/60" : "border-slate-200")}>
+                <li
+                  key={i}
+                  className={cx("flex flex-wrap items-center gap-3 rounded-2xl border p-3", involved ? "border-brand-200 bg-brand-50/60" : "border-slate-200")}
+                >
                   <span className="flex items-center gap-2">
                     <Avatar name={from.name} color={from.color} size={30} />
                     <b className="text-sm">{from.id === me.id ? "You" : from.name}</b>
@@ -105,20 +131,23 @@ export function SummaryTab() {
                     <b className="text-sm">{to.id === me.id ? "you" : to.name}</b>
                   </span>
                   <span className="ml-auto text-lg font-bold tabular-nums">{formatMoney(t.amount, cur)}</span>
-                  <button
-                    className="btn-outline no-print h-8 px-3 text-xs"
-                    onClick={() =>
-                      openExpense(null, {
-                        kind: "settlement",
-                        paidBy: t.from,
-                        amount: t.amount,
-                        participants: [{ memberId: t.to, amount: t.amount }],
-                        spentOn: today,
-                      })
-                    }
-                  >
-                    <Check className="h-3.5 w-3.5" /> Mark paid
-                  </button>
+                  <span className="no-print flex w-full flex-wrap justify-end gap-2 sm:w-auto">
+                    {upi && to.upiId ? (
+                      <button
+                        className={cx("h-8 px-3 text-xs", from.id === me.id ? "btn-primary" : "btn-outline")}
+                        onClick={() => setPaying({ from, to: { ...to, upiId: to.upiId! }, amount: t.amount })}
+                      >
+                        <IndianRupee className="h-3.5 w-3.5" /> Pay via UPI
+                      </button>
+                    ) : upi && to.id === me.id ? (
+                      <button className="btn-ghost h-8 px-2 text-xs text-brand-700" onClick={() => setTab("people")}>
+                        Add your UPI ID to get paid
+                      </button>
+                    ) : null}
+                    <button className="btn-outline h-8 px-3 text-xs" onClick={() => markPaid(t)}>
+                      <Check className="h-3.5 w-3.5" /> Mark paid
+                    </button>
+                  </span>
                 </li>
               );
             })}
@@ -141,6 +170,17 @@ export function SummaryTab() {
           </div>
         )}
       </section>
+
+      {paying && (
+        <UpiPaySheet
+          {...paying}
+          tripName={trip.name}
+          isDemo={trip.isDemo}
+          meId={me.id}
+          onMarkPaid={() => markPaid({ from: paying.from.id, to: paying.to.id, amount: paying.amount })}
+          onClose={() => setPaying(null)}
+        />
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="card p-5">
@@ -192,15 +232,19 @@ export function SummaryTab() {
               <tr className="border-t border-slate-200 font-semibold">
                 <td className="py-2.5">Total</td>
                 <td className="py-2.5 text-right tabular-nums">{formatMoney(a.total, cur)}</td>
-                <td className="py-2.5 text-right tabular-nums">{formatMoney(people.reduce((s, p) => s + p.consumed, 0), cur)}</td>
+                <td className="py-2.5 text-right tabular-nums">
+                  {formatMoney(
+                    people.reduce((s, p) => s + p.consumed, 0),
+                    cur,
+                  )}
+                </td>
                 <td />
               </tr>
             </tfoot>
           </table>
         </div>
         <p className="mt-3 text-xs text-slate-500">
-          Balance = paid − consumed, after any repayments already recorded. Shares are computed in whole paise/cents and always add up exactly to each
-          expense.
+          Balance = paid − consumed, after any repayments already recorded. Shares are computed in whole paise/cents and always add up exactly to each expense.
         </p>
       </section>
     </div>

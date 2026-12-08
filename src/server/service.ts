@@ -6,12 +6,15 @@
 
 import { customAlphabet } from "nanoid";
 import { formatMoney } from "@/lib/format";
+import { convertMinor, convertShares, isCurrencyCode, normalizeRate } from "@/lib/fx";
 import { validateExpense } from "@/lib/money";
+import { parseUpiId } from "@/lib/upi";
 import {
   CATEGORIES,
   TRAVEL_MODES,
   type Activity,
   type Expense,
+  type ExpenseFx,
   type Member,
   type Participant,
   type Stop,
@@ -68,6 +71,7 @@ function mapMember(r: Row): Member {
     color: r.color as string,
     joinedAt: iso(r.joined_at)!,
     leftAt: iso(r.left_at),
+    upiId: (r.upi_id as string | null) ?? null,
     createdAt: iso(r.created_at)!,
   };
 }
@@ -97,6 +101,7 @@ function mapExpense(r: Row): Expense {
     paidBy: r.paid_by as string,
     splitType: r.split_type as Expense["splitType"],
     participants: (parts as Participant[]).map((p) => ({ memberId: p.memberId, amount: p.amount ?? null })),
+    fx: r.fx ? ((typeof r.fx === "string" ? JSON.parse(r.fx) : r.fx) as ExpenseFx) : null,
     kind: r.kind as Expense["kind"],
     isPlanned: Boolean(r.is_planned),
     notes: (r.notes as string) ?? "",
@@ -371,7 +376,8 @@ export async function addMember(code: string, token: string | null, body: Record
 export async function updateMember(code: string, token: string | null, memberId: string, body: Record<string, unknown>) {
   return mutate(code, token, async (ctx) => {
     const me = requireMember(ctx);
-    requireOpen(ctx);
+    // A UPI ID can still be added after the trip is closed: that's when people settle up.
+    if (Object.keys(body).some((k) => k !== "upiId")) requireOpen(ctx);
     const target = ctx.members.find((m) => m.id === memberId);
     if (!target) throw new ApiError(404, "Member not found.");
     const isAdmin = me.role === "admin";
@@ -379,7 +385,7 @@ export async function updateMember(code: string, token: string | null, memberId:
     if (!isAdmin && !isSelf) throw new ApiError(403, "Only the trip admin can change other people.");
 
     const changes: string[] = [];
-    let { name, role, joinedAt, leftAt } = target;
+    let { name, role, joinedAt, leftAt, upiId } = target;
     if (body.name !== undefined) {
       name = str(body.name, "Name", 40);
       if (ctx.members.some((m) => m.id !== target.id && m.name.toLowerCase() === name.toLowerCase())) {
@@ -412,7 +418,16 @@ export async function updateMember(code: string, token: string | null, memberId:
         throw new ApiError(400, "Hand over the admin role before the last active admin leaves.");
       }
     }
-    await ctx.q.query("update members set name=$2, role=$3, joined_at=$4, left_at=$5 where id=$1", [target.id, name, role, joinedAt, leftAt]);
+    if (body.upiId !== undefined) {
+      try {
+        upiId = parseUpiId(body.upiId);
+      } catch (e) {
+        throw new ApiError(400, (e as Error).message);
+      }
+      // The ID itself is shown on the People tab; the activity feed only says that it changed.
+      if (upiId !== target.upiId) changes.push(upiId ? `updated ${isSelf ? "their" : `${name}'s`} UPI ID` : `removed ${isSelf ? "their" : `${name}'s`} UPI ID`);
+    }
+    await ctx.q.query("update members set name=$2, role=$3, joined_at=$4, left_at=$5, upi_id=$6 where id=$1", [target.id, name, role, joinedAt, leftAt, upiId]);
     if (changes.length) await bump(ctx, `${me.name} ${changes.join(", ")}`);
   });
 }
@@ -573,7 +588,42 @@ function parseExpenseBody(body: Record<string, unknown>) {
     kind,
     isPlanned: kind === "expense" && Boolean(body.isPlanned),
     notes: typeof body.notes === "string" ? body.notes.trim().slice(0, 500) : "",
+    fx: null as ExpenseFx | null,
   };
+}
+
+/**
+ * Foreign-currency expense: `body.fx = { currency, rate, source?, rateDate? }`, and then
+ * `amount` and any exact per-person amounts are in THAT currency. They are converted here,
+ * once, into the trip currency; the original values and the rate are stored alongside.
+ */
+function applyFx(ctx: Ctx, input: ReturnType<typeof parseExpenseBody>, raw: unknown) {
+  input.fx = null;
+  if (!raw || typeof raw !== "object" || input.kind === "settlement") return;
+  const fx = raw as Record<string, unknown>;
+  const currency = typeof fx.currency === "string" ? fx.currency.trim().toUpperCase() : "";
+  if (!currency || currency === ctx.trip.currency) return;
+  if (!isCurrencyCode(currency)) throw new ApiError(400, "Unknown currency.");
+  const rate = normalizeRate(fx.rate);
+  if (!rate) throw new ApiError(400, `Enter a valid exchange rate for ${currency}.`);
+  const original = input.amount;
+  if (!Number.isSafeInteger(original) || original <= 0) throw new ApiError(400, "Amount must be greater than zero.");
+  let shares: Record<string, number> | null = null;
+  if (input.splitType === "exact") {
+    const parts = input.participants.filter((p) => (p.amount ?? 0) > 0);
+    if (parts.some((p) => !Number.isSafeInteger(p.amount))) throw new ApiError(400, "Each exact amount must be zero or more.");
+    const sum = parts.reduce((s, p) => s + (p.amount ?? 0), 0);
+    if (sum !== original) {
+      throw new ApiError(400, `Exact amounts add up to ${formatMoney(sum, currency)}, but the total is ${formatMoney(original, currency)}.`);
+    }
+    shares = Object.fromEntries(parts.map((p) => [p.memberId, p.amount as number]));
+    input.participants = convertShares(parts as { memberId: string; amount: number }[], rate);
+  }
+  input.amount = convertMinor(original, rate);
+  if (input.amount <= 0) throw new ApiError(400, `That is less than ${formatMoney(1, ctx.trip.currency)} after conversion.`);
+  const source = typeof fx.source === "string" && fx.source.trim() ? fx.source.trim().slice(0, 60) : "manual";
+  const rateDate = typeof fx.rateDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(fx.rateDate) ? fx.rateDate : null;
+  input.fx = { currency, amount: original, rate, source, rateDate: source === "manual" ? null : rateDate, shares };
 }
 
 function checkExpense(ctx: Ctx, me: Member, input: ReturnType<typeof parseExpenseBody>) {
@@ -584,6 +634,8 @@ function checkExpense(ctx: Ctx, me: Member, input: ReturnType<typeof parseExpens
 }
 
 const money = (ctx: Ctx, minor: number) => formatMoney(minor, ctx.trip.currency);
+const moneyFx = (ctx: Ctx, input: { amount: number; fx: ExpenseFx | null }) =>
+  input.fx ? `${formatMoney(input.fx.amount, input.fx.currency)} = ${money(ctx, input.amount)}` : money(ctx, input.amount);
 
 export async function addExpense(code: string, token: string | null, body: Record<string, unknown>) {
   return mutate(code, token, async (ctx) => {
@@ -591,19 +643,20 @@ export async function addExpense(code: string, token: string | null, body: Recor
     const input = parseExpenseBody(body);
     if (input.kind !== "settlement") requireOpen(ctx);
     if (input.kind === "settlement") input.title = input.title || "Repayment";
+    applyFx(ctx, input, body.fx);
     checkExpense(ctx, me, input);
     const [row] = await ctx.q.query(
-      `insert into expenses (trip_id, title, amount, category, spent_on, paid_by, split_type, participants, kind, is_planned, notes, created_by)
-       values ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11,$12) returning id`,
+      `insert into expenses (trip_id, title, amount, category, spent_on, paid_by, split_type, participants, kind, is_planned, notes, created_by, fx)
+       values ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11,$12,$13::jsonb) returning id`,
       [ctx.trip.id, input.title, input.amount, input.category, input.spentOn, input.paidBy, input.splitType,
-        JSON.stringify(input.participants), input.kind, input.isPlanned, input.notes, me.id],
+        JSON.stringify(input.participants), input.kind, input.isPlanned, input.notes, me.id, input.fx ? JSON.stringify(input.fx) : null],
     );
     const payer = ctx.members.find((m) => m.id === input.paidBy)!;
     if (input.kind === "settlement") {
       const to = ctx.members.find((m) => m.id === input.participants[0].memberId)!;
       await bump(ctx, `${me.name} recorded ${payer.name} paid ${to.name} ${money(ctx, input.amount)}`);
     } else {
-      await bump(ctx, `${me.name} added "${input.title}" (${money(ctx, input.amount)}, paid by ${payer.name})`);
+      await bump(ctx, `${me.name} added "${input.title}" (${moneyFx(ctx, input)}, paid by ${payer.name})`);
     }
     return { id: row.id as string };
   });
@@ -627,12 +680,27 @@ export async function updateExpense(code: string, token: string | null, id: stri
     if (body.version !== undefined && Number(body.version) !== cur.version) {
       throw new ApiError(409, "Someone else just edited this expense. We've loaded their version - please re-apply your change.");
     }
-    const input = parseExpenseBody({ ...cur, ...body, kind: cur.kind });
+    // Amounts in the stored row are in the trip currency. If the edit keeps the expense in a
+    // foreign currency (body.fx), the edit's amounts are in that currency; fields the edit
+    // leaves out fall back to the stored ORIGINAL values. If it sends no fx and changes no
+    // amounts, the stored conversion is kept as is.
+    const merged: Record<string, unknown> = { ...cur, ...body, kind: cur.kind };
+    if (body.fx && cur.fx && (body.fx as Record<string, unknown>).currency === cur.fx.currency) {
+      if (body.amount === undefined) merged.amount = cur.fx.amount;
+      if (body.participants === undefined && cur.fx.shares) {
+        merged.participants = cur.participants.map((p) => ({ memberId: p.memberId, amount: cur.fx!.shares![p.memberId] ?? 0 }));
+      }
+    }
+    const input = parseExpenseBody(merged);
+    const touchesMoney = ["amount", "participants", "splitType"].some((k) => body[k] !== undefined);
+    if (body.fx !== undefined) applyFx(ctx, input, body.fx);
+    else if (!touchesMoney) input.fx = cur.fx;
     checkExpense(ctx, me, input);
     await ctx.q.query(
       `update expenses set title=$2, amount=$3, category=$4, spent_on=$5, paid_by=$6, split_type=$7, participants=$8::jsonb,
-       is_planned=$9, notes=$10, version = version + 1, updated_at = now() where id = $1`,
-      [id, input.title, input.amount, input.category, input.spentOn, input.paidBy, input.splitType, JSON.stringify(input.participants), input.isPlanned, input.notes],
+       is_planned=$9, notes=$10, fx=$11::jsonb, version = version + 1, updated_at = now() where id = $1`,
+      [id, input.title, input.amount, input.category, input.spentOn, input.paidBy, input.splitType, JSON.stringify(input.participants), input.isPlanned, input.notes,
+        input.fx ? JSON.stringify(input.fx) : null],
     );
     await bump(ctx, `${me.name} edited "${input.title}"`);
   });

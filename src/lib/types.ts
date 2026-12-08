@@ -36,6 +36,7 @@ export interface Member {
   color: string;
   joinedAt: string; // ISO timestamp, recorded by the server when the person joins
   leftAt: string | null; // ISO timestamp; not charged for expenses dated after this day
+  upiId: string | null; // optional UPI ID (name@bank) so others can "Pay via UPI"
   createdAt: string;
 }
 
@@ -58,10 +59,21 @@ export interface Participant {
   amount: number | null; // minor units; only used for "exact" splits
 }
 
+/** Set when an expense was entered in another currency (see lib/fx.ts). */
+export interface ExpenseFx {
+  currency: string; // e.g. "USD"
+  amount: number; // original amount, minor units of `currency`
+  rate: string; // trip currency per 1 unit of `currency`, decimal string (max 8 decimals)
+  source: string; // where the rate came from, or "manual"
+  rateDate: string | null; // day the fetched rate is for
+  shares: Record<string, number> | null; // original exact amounts per member (exact splits only)
+}
+
 export interface Expense {
   id: string;
   title: string;
-  amount: number; // minor units, > 0
+  amount: number; // minor units of the TRIP currency, > 0 (converted if entered in another currency)
+  fx: ExpenseFx | null;
   category: Category;
   spentOn: string; // YYYY-MM-DD (trip-local day)
   paidBy: string; // member id

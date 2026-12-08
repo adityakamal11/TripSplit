@@ -10,6 +10,7 @@ const member = (id: string, joinedAt: string, leftAt: string | null = null, role
   name: id,
   role,
   color: "#000",
+  upiId: null,
   joinedAt,
   leftAt,
   createdAt: joinedAt,
@@ -26,6 +27,7 @@ const expense = (p: Partial<Expense> & Pick<Expense, "amount" | "paidBy" | "spen
   createdBy: null,
   createdAt: "",
   version: 1,
+  fx: null,
   ...p,
 });
 const ids = (...xs: string[]) => xs.map((memberId) => ({ memberId, amount: null }));

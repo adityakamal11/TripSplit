@@ -31,9 +31,11 @@ create table if not exists members (
   color text not null,
   joined_at timestamptz not null default now(),
   left_at timestamptz,
+  upi_id text,
   created_at timestamptz not null default now()
 );
 create index if not exists members_trip_idx on members(trip_id);
+alter table members add column if not exists upi_id text;
 
 create table if not exists stops (
   id uuid primary key default gen_random_uuid(),
@@ -64,12 +66,14 @@ create table if not exists expenses (
   kind text not null default 'expense' check (kind in ('expense', 'settlement')),
   is_planned boolean not null default false,
   notes text not null default '',
+  fx jsonb,
   created_by uuid references members(id) on delete set null,
   version integer not null default 1,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 create index if not exists expenses_trip_idx on expenses(trip_id, spent_on);
+alter table expenses add column if not exists fx jsonb;
 
 create table if not exists activity (
   id bigserial primary key,

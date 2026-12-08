@@ -1,11 +1,12 @@
 "use client";
 
-import { Copy, Crown, DoorOpen, Link2, LogIn, MessageCircle, Settings, Share2, Trash2, UserPlus, UserRound } from "lucide-react";
+import { Copy, Crown, DoorOpen, IndianRupee, Link2, LogIn, MessageCircle, Settings, Share2, Trash2, UserPlus, UserRound } from "lucide-react";
 import { useState } from "react";
 import { setToken } from "@/lib/client";
 import { CURRENCIES, formatDay, minorToInput, parseAmount } from "@/lib/format";
 import { dayOf, sortMembers } from "@/lib/money";
 import type { Member } from "@/lib/types";
+import { isValidUpiId, upiSupported } from "@/lib/upi";
 import { useTrip } from "./TripApp";
 import { Avatar, cx, ErrorBox, Field, Sheet, Spinner, useToast } from "./ui";
 
@@ -44,7 +45,9 @@ export function PeopleTab() {
         <h2 className="flex items-center gap-2 font-semibold">
           <Link2 className="h-4 w-4 text-brand-600" /> Invite people
         </h2>
-        <p className="mt-1 text-sm text-slate-500">Anyone with the link or code can join, even mid-trip. Their join time is recorded so they aren&apos;t charged for earlier expenses.</p>
+        <p className="mt-1 text-sm text-slate-500">
+          Anyone with the link or code can join, even mid-trip. Their join time is recorded so they aren&apos;t charged for earlier expenses.
+        </p>
         <div className="mt-4 flex items-center justify-between rounded-2xl bg-brand-50 px-4 py-3">
           <span className="text-xs font-semibold text-brand-700 uppercase">Join code</span>
           <span className="font-mono text-2xl font-bold tracking-[0.25em] text-brand-900">{trip.code}</span>
@@ -81,7 +84,8 @@ export function PeopleTab() {
         </h2>
         <ul className="divide-y divide-slate-100">
           {members.map((m) => {
-            const canManage = !closed && (isAdmin || m.id === me.id);
+            // After the trip is closed people can still add a UPI ID, so the sheet stays available.
+            const canManage = isAdmin || m.id === me.id;
             return (
               <li key={m.id} className="flex items-center gap-3 px-5 py-3">
                 <Avatar name={m.name} color={m.color} size={38} dim={!!m.leftAt} />
@@ -100,10 +104,19 @@ export function PeopleTab() {
                     Joined {formatDay(dayOf(m.joinedAt, trip.timezone), true)}
                     {m.leftAt && ` · left ${formatDay(dayOf(m.leftAt, trip.timezone), true)}`}
                   </p>
+                  {upiSupported(trip.currency) && m.upiId && (
+                    <button
+                      className="mt-0.5 flex max-w-full items-center gap-1 text-xs text-slate-500 hover:text-brand-700"
+                      title="Copy UPI ID"
+                      onClick={() => copy(m.upiId!, "UPI ID")}
+                    >
+                      <IndianRupee className="h-3 w-3 shrink-0" /> <span className="truncate font-mono">{m.upiId}</span>
+                    </button>
+                  )}
                 </div>
-                {canManage && (
+                {canManage && (!closed || upiSupported(trip.currency)) && (
                   <button className="btn-ghost h-9 px-3 text-sm" onClick={() => setEditing(m)}>
-                    Manage
+                    {closed ? "UPI ID" : "Manage"}
                   </button>
                 )}
               </li>
@@ -143,8 +156,12 @@ export function PeopleTab() {
 }
 
 function MemberSheet({ member, onClose }: { member: Member; onClose: () => void }) {
-  const { me, isAdmin, act } = useTrip();
+  const { state, me, isAdmin, act, closed } = useTrip();
   const isSelf = member.id === me.id;
+  const showUpi = upiSupported(state.trip.currency);
+  const [upiId, setUpiId] = useState(member.upiId ?? "");
+  const upiChanged = upiId.trim().toLowerCase() !== (member.upiId ?? "");
+  const upiOk = !upiId.trim() || isValidUpiId(upiId);
   const [name, setName] = useState(member.name);
   const [joinedAt, setJoinedAt] = useState(toLocalInput(member.joinedAt));
   const [leftAt, setLeftAt] = useState(member.leftAt ? toLocalInput(member.leftAt) : localNow());
@@ -160,89 +177,132 @@ function MemberSheet({ member, onClose }: { member: Member; onClose: () => void 
   return (
     <Sheet open onClose={onClose} title={isSelf ? "You" : member.name}>
       <div className="grid gap-5">
-        <form
-          className="flex items-end gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            run({ name }, "Name updated");
-          }}
-        >
-          <Field label="Name">
-            <input className="input" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
-          </Field>
-          <button className="btn-outline shrink-0" disabled={busy || !name.trim() || name === member.name}>
-            Save
-          </button>
-        </form>
-
-        {isAdmin && (
-          <div className="grid gap-2">
-            <Field label="Joined the trip at" hint="Expenses before this day don't include them by default.">
+        {showUpi && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              run({ upiId: upiId.trim() || null }, upiId.trim() ? "UPI ID saved" : "UPI ID removed");
+            }}
+          >
+            <Field
+              label="UPI ID"
+              hint={upiOk ? "Optional. Lets others pay with one tap from the Settle tab." : undefined}
+            >
               <div className="flex gap-2">
-                <input className="input" type="datetime-local" value={joinedAt} onChange={(e) => setJoinedAt(e.target.value)} />
-                <button
-                  className="btn-outline shrink-0"
-                  disabled={busy || !joinedAt}
-                  onClick={() => run({ joinedAt: new Date(joinedAt).toISOString() }, "Join date updated")}
-                >
+                <input
+                  className={cx("input font-mono", !upiOk && "border-rose-400")}
+                  placeholder="name@bank"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  maxLength={100}
+                  value={upiId}
+                  onChange={(e) => setUpiId(e.target.value)}
+                />
+                <button className="btn-outline shrink-0" disabled={busy || !upiChanged || !upiOk}>
                   Save
                 </button>
               </div>
+              {!upiOk && <span className="mt-1 block text-xs text-rose-600">That doesn&apos;t look right. A UPI ID looks like name@bank, e.g. riya@okaxis.</span>}
             </Field>
-          </div>
+          </form>
         )}
-
-        <div className="rounded-2xl border border-slate-200 p-4">
-          <h3 className="flex items-center gap-2 font-semibold">
-            <DoorOpen className="h-4 w-4 text-slate-500" /> {member.leftAt ? "Left the trip" : "Leaving early?"}
-          </h3>
-          {member.leftAt ? (
-            <>
-              <p className="mt-1 text-sm text-slate-500">{isSelf ? "You are" : `${member.name} is`} not charged for expenses dated after the day they left.</p>
-              <button className="btn-outline mt-3" disabled={busy} onClick={() => run({ leftAt: null }, `${member.name} is back on the trip`)}>
-                Mark as back on the trip
-              </button>
-            </>
-          ) : (
-            <>
-              <p className="mt-1 text-sm text-slate-500">They won&apos;t be charged for expenses dated after this day. Earlier expenses still count.</p>
-              <div className="mt-3 flex gap-2">
-                <input className="input" type="datetime-local" value={leftAt} onChange={(e) => setLeftAt(e.target.value)} aria-label="Left at" />
-                <button
-                  className="btn-primary shrink-0"
-                  disabled={busy || !leftAt}
-                  onClick={() => run({ leftAt: new Date(leftAt).toISOString() }, `${member.name} marked as left`)}
-                >
-                  Mark as left
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-
-        {isAdmin && !isSelf && (
-          <div className="flex flex-wrap gap-2">
-            <button
-              className="btn-outline"
-              disabled={busy}
-              onClick={() => run({ role: member.role === "admin" ? "member" : "admin" }, member.role === "admin" ? "Admin role removed" : `${member.name} is now an admin`)}
-            >
-              <Crown className="h-4 w-4" /> {member.role === "admin" ? "Remove admin role" : "Make admin"}
-            </button>
-            <button
-              className="btn-ghost text-rose-600"
-              disabled={busy}
-              onClick={async () => {
-                if (!confirm(`Remove ${member.name} from the trip? This only works if they're not part of any expense.`)) return;
-                setBusy(true);
-                const res = await act(`/members/${member.id}`, "DELETE", undefined, `${member.name} removed`);
-                setBusy(false);
-                if (res) onClose();
+        {closed ? (
+          <p className="text-sm text-slate-500">The trip is closed, so only the UPI ID can be changed. The admin can reopen it from the Settle tab.</p>
+        ) : (
+          <>
+            <form
+              className="flex items-end gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                run({ name }, "Name updated");
               }}
             >
-              <Trash2 className="h-4 w-4" /> Remove
-            </button>
-          </div>
+              <Field label="Name">
+                <input className="input" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
+              </Field>
+              <button className="btn-outline shrink-0" disabled={busy || !name.trim() || name === member.name}>
+                Save
+              </button>
+            </form>
+
+            {isAdmin && (
+              <div className="grid gap-2">
+                <Field label="Joined the trip at" hint="Expenses before this day don't include them by default.">
+                  <div className="flex gap-2">
+                    <input className="input" type="datetime-local" value={joinedAt} onChange={(e) => setJoinedAt(e.target.value)} />
+                    <button
+                      className="btn-outline shrink-0"
+                      disabled={busy || !joinedAt}
+                      onClick={() => run({ joinedAt: new Date(joinedAt).toISOString() }, "Join date updated")}
+                    >
+                      Save
+                    </button>
+                  </div>
+                </Field>
+              </div>
+            )}
+
+            <div className="rounded-2xl border border-slate-200 p-4">
+              <h3 className="flex items-center gap-2 font-semibold">
+                <DoorOpen className="h-4 w-4 text-slate-500" /> {member.leftAt ? "Left the trip" : "Leaving early?"}
+              </h3>
+              {member.leftAt ? (
+                <>
+                  <p className="mt-1 text-sm text-slate-500">
+                    {isSelf ? "You are" : `${member.name} is`} not charged for expenses dated after the day they left.
+                  </p>
+                  <button className="btn-outline mt-3" disabled={busy} onClick={() => run({ leftAt: null }, `${member.name} is back on the trip`)}>
+                    Mark as back on the trip
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="mt-1 text-sm text-slate-500">They won&apos;t be charged for expenses dated after this day. Earlier expenses still count.</p>
+                  <div className="mt-3 flex gap-2">
+                    <input className="input" type="datetime-local" value={leftAt} onChange={(e) => setLeftAt(e.target.value)} aria-label="Left at" />
+                    <button
+                      className="btn-primary shrink-0"
+                      disabled={busy || !leftAt}
+                      onClick={() => run({ leftAt: new Date(leftAt).toISOString() }, `${member.name} marked as left`)}
+                    >
+                      Mark as left
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {isAdmin && !isSelf && (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  className="btn-outline"
+                  disabled={busy}
+                  onClick={() =>
+                    run(
+                      { role: member.role === "admin" ? "member" : "admin" },
+                      member.role === "admin" ? "Admin role removed" : `${member.name} is now an admin`,
+                    )
+                  }
+                >
+                  <Crown className="h-4 w-4" /> {member.role === "admin" ? "Remove admin role" : "Make admin"}
+                </button>
+                <button
+                  className="btn-ghost text-rose-600"
+                  disabled={busy}
+                  onClick={async () => {
+                    if (!confirm(`Remove ${member.name} from the trip? This only works if they're not part of any expense.`)) return;
+                    setBusy(true);
+                    const res = await act(`/members/${member.id}`, "DELETE", undefined, `${member.name} removed`);
+                    setBusy(false);
+                    if (res) onClose();
+                  }}
+                >
+                  <Trash2 className="h-4 w-4" /> Remove
+                </button>
+              </div>
+            )}
+          </>
         )}
         {busy && <Spinner className="mx-auto h-5 w-5 text-brand-600" />}
       </div>

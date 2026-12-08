@@ -73,6 +73,8 @@ All of these are covered by automated tests (`tests/`).
 12. **Admin can add people without the app** and back-date their join time; admin role can be handed over.
 13. **Trip lock** - closing a trip locks expenses and the route (repayments can still be recorded); the admin can reopen it.
 14. **Offline indicator** and graceful handling of network or database errors.
+15. **Pay via UPI** - each person can save their UPI ID (People tab). Every settlement payment then gets a "Pay via UPI" button that opens GPay, PhonePe, Paytm or any UPI app with the payee, amount and note filled in, plus a QR code to scan from a laptop. After paying, one tap records it as paid. UPI IDs are validated, shown only for INR trips, editable even after the trip is closed, and included in the shared settlement text. The demo trip's UPI IDs use a fake `@demo` handle, so no real money can move.
+16. **Expenses in other currencies** - pick a currency next to the amount (USD, EUR, AED, THB and 24 more). The exchange rate for the expense's date is filled in from free, key-less APIs (ECB rates via Frankfurter, with two fallbacks), and you can always overwrite it. If every rate API is down, the form says so and you type the rate in, so nothing breaks. The amount is converted once, when saved, and the original amount, currency and rate are stored with the expense and shown in the list, activity feed and CSV export.
 
 ---
 
@@ -105,6 +107,8 @@ eligible(member, expenseDay) = joinDay <= expenseDay && (no leftAt || expenseDay
 ### Rounding
 
 Equal splits use the **largest-remainder method**: everyone gets `floor(total / n)`, and the leftover paise (always fewer than `n`) go one each to the first participants in a stable order (by join time). ₹100 among three people → ₹33.34, ₹33.33, ₹33.33. Exact splits must add up to the total exactly, or the expense is rejected.
+
+**Other currencies:** rates are stored as decimal strings (max 8 decimals) and conversion uses integer (BigInt) math, rounding half-up, so the same input always gives the same paise. For an exact split in, say, USD, the per-person amounts must add up in USD first; each share is then converted and the leftover paise go to the largest fractional parts (ties: earlier person), so the converted shares add up exactly to the converted total. Balances and settlement only ever see trip-currency amounts.
 
 ### Balances
 
@@ -185,4 +189,4 @@ supabase/schema.sql    reference schema
 
 ## Declared open-source libraries
 
-Next.js, React, Tailwind CSS, `pg`, `@electric-sql/pglite`, Leaflet, react-leaflet, lucide-react (icons), nanoid, Vitest. Map data © OpenStreetMap contributors.
+Next.js, React, Tailwind CSS, `pg`, `@electric-sql/pglite`, Leaflet, react-leaflet, lucide-react (icons), nanoid, uqr (QR codes), Vitest. Map data © OpenStreetMap contributors.

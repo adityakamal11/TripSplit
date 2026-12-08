@@ -115,7 +115,13 @@ describe("service (database)", () => {
     await svc.updateMember(code, token, riya.id, { joinedAt: IST("2026-12-01"), leftAt: IST("2026-12-03", "18:00") });
     await expect(
       svc.addExpense(code, riyaTok, {
-        title: "x", amount: 100, category: "food", spentOn: "2026-12-05", paidBy: riya.id, splitType: "equal", participants: [{ memberId: riya.id }],
+        title: "x",
+        amount: 100,
+        category: "food",
+        spentOn: "2026-12-05",
+        paidBy: riya.id,
+        splitType: "equal",
+        participants: [{ memberId: riya.id }],
       }),
     ).rejects.toMatchObject({ status: 400 });
   });
@@ -125,7 +131,13 @@ describe("service (database)", () => {
     const s = await svc.getTripState(code, token);
     const me = s.me!;
     const { id } = await svc.addExpense(code, token, {
-      title: "Cab", amount: 1000, category: "transport", spentOn: "2026-12-02", paidBy: me, splitType: "equal", participants: [{ memberId: me }],
+      title: "Cab",
+      amount: 1000,
+      category: "transport",
+      spentOn: "2026-12-02",
+      paidBy: me,
+      splitType: "equal",
+      participants: [{ memberId: me }],
     });
     const e = (await svc.getTripState(code, token)).expenses.find((x) => x.id === id)!;
     await svc.updateExpense(code, token, id, { amount: 2000, version: e.version });
@@ -138,7 +150,13 @@ describe("service (database)", () => {
     const { token: riyaTok } = await svc.joinTrip(code, { name: "Riya" });
     const s = await svc.getTripState(code, token);
     const { id } = await svc.addExpense(code, token, {
-      title: "Hotel", amount: 5000, category: "stay", spentOn: "2026-12-07", paidBy: s.me!, splitType: "equal", participants: s.members.map((m) => ({ memberId: m.id })),
+      title: "Hotel",
+      amount: 5000,
+      category: "stay",
+      spentOn: "2026-12-07",
+      paidBy: s.me!,
+      splitType: "equal",
+      participants: s.members.map((m) => ({ memberId: m.id })),
     });
     await expect(svc.deleteExpense(code, riyaTok, id)).rejects.toMatchObject({ status: 403 });
     await expect(svc.updateTrip(code, riyaTok, { action: "close" })).rejects.toMatchObject({ status: 403 });
@@ -205,8 +223,16 @@ describe("service (database)", () => {
     const me = s.me!;
     // USD 100.00 split exactly 33.33 / 66.67 at 83.4567 INR per USD
     const { id } = await svc.addExpense(code, token, {
-      title: "Museum", amount: 100_00, category: "activities", spentOn: "2026-12-02", paidBy: me, splitType: "exact",
-      participants: [{ memberId: me, amount: 33_33 }, { memberId: riya, amount: 66_67 }],
+      title: "Museum",
+      amount: 100_00,
+      category: "activities",
+      spentOn: "2026-12-02",
+      paidBy: me,
+      splitType: "exact",
+      participants: [
+        { memberId: me, amount: 33_33 },
+        { memberId: riya, amount: 66_67 },
+      ],
       fx: { currency: "USD", rate: "83.4567", source: "ECB via Frankfurter", rateDate: "2026-12-01" },
     });
     s = await svc.getTripState(code, token);
@@ -224,7 +250,13 @@ describe("service (database)", () => {
     expect(e2.fx?.rate).toBe("83.4567");
 
     // Switching back to the trip currency clears fx
-    await svc.updateExpense(code, token, id, { amount: 500_00, splitType: "equal", participants: [{ memberId: me }, { memberId: riya }], fx: null, version: e2.version });
+    await svc.updateExpense(code, token, id, {
+      amount: 500_00,
+      splitType: "equal",
+      participants: [{ memberId: me }, { memberId: riya }],
+      fx: null,
+      version: e2.version,
+    });
     s = await svc.getTripState(code, token);
     expect(s.expenses.find((x) => x.id === id)).toMatchObject({ amount: 500_00, fx: null });
 
@@ -232,9 +264,14 @@ describe("service (database)", () => {
     const bad = { title: "X", amount: 10_00, category: "food", spentOn: "2026-12-02", paidBy: me, splitType: "equal", participants: [{ memberId: me }] };
     await expect(svc.addExpense(code, token, { ...bad, fx: { currency: "USD", rate: "0" } })).rejects.toMatchObject({ status: 400 });
     await expect(svc.addExpense(code, token, { ...bad, fx: { currency: "US", rate: "80" } })).rejects.toMatchObject({ status: 400 });
-    await expect(svc.addExpense(code, token, {
-      ...bad, splitType: "exact", participants: [{ memberId: me, amount: 9_00 }], fx: { currency: "USD", rate: "80" },
-    })).rejects.toMatchObject({ status: 400 });
+    await expect(
+      svc.addExpense(code, token, {
+        ...bad,
+        splitType: "exact",
+        participants: [{ memberId: me, amount: 9_00 }],
+        fx: { currency: "USD", rate: "80" },
+      }),
+    ).rejects.toMatchObject({ status: 400 });
     // fx in the trip's own currency is ignored
     const { id: id2 } = await svc.addExpense(code, token, { ...bad, fx: { currency: "INR", rate: "5" } });
     expect((await svc.getTripState(code, token)).expenses.find((x) => x.id === id2)).toMatchObject({ amount: 10_00, fx: null });

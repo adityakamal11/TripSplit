@@ -48,7 +48,9 @@ export default function DemoPage() {
           <div className="space-y-4 text-center">
             <h1 className="text-lg font-bold text-brand-900">We couldn&apos;t set up the demo</h1>
             <ErrorBox message={error} />
-            <a className="btn-primary w-full" href="/demo">Try again</a>
+            <a className="btn-primary w-full" href="/demo">
+              Try again
+            </a>
           </div>
         ) : (
           <>

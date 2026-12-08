@@ -21,11 +21,23 @@ export default function RouteMap({ stops }: { stops: Stop[] }) {
   const legs: { from: Stop; to: Stop }[] = [];
   for (let i = 0; i < located.length - 1; i++) legs.push({ from: located[i], to: located[i + 1] });
   const dash: Record<string, string | undefined> = { flight: "2 8", train: "10 6", walk: "1 6", ferry: "6 6" };
-  const color: Record<string, string> = { flight: "#0ea5e9", train: "#8b5cf6", bus: "#f97316", car: "#4f46e5", bike: "#10b981", walk: "#64748b", ferry: "#06b6d4", other: "#64748b" };
+  const color: Record<string, string> = {
+    flight: "#0ea5e9",
+    train: "#8b5cf6",
+    bus: "#f97316",
+    car: "#4f46e5",
+    bike: "#10b981",
+    walk: "#64748b",
+    ferry: "#06b6d4",
+    other: "#64748b",
+  };
 
   return (
     <MapContainer center={points[0] as LatLngExpression} zoom={6} scrollWheelZoom={false} className="z-0 h-72 w-full lg:h-[28rem]">
-      <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+      <TileLayer
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+      />
       <FitBounds points={points} />
       {legs.map(({ from, to }) => {
         const mode = from.modeToNext ?? "car";

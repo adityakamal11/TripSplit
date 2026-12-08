@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ApiError } from "./service";
+import { ApiError } from "./errors";
 
 export function tokenFrom(req: Request): string | null {
   return req.headers.get("x-member-token") || null;
@@ -26,9 +26,10 @@ export async function handle(fn: () => Promise<unknown>) {
       return NextResponse.json({ error: err.message, details: err.details }, { status: err.status });
     }
     console.error(err);
-    const msg = err instanceof Error && /ECONNREFUSED|ENOTFOUND|timeout|password authentication/i.test(err.message)
-      ? "Can't reach the database right now. Please try again in a moment."
-      : "Something went wrong on our side. Please try again.";
+    const msg =
+      err instanceof Error && /ECONNREFUSED|ENOTFOUND|timeout|password authentication/i.test(err.message)
+        ? "Can't reach the database right now. Please try again in a moment."
+        : "Something went wrong on our side. Please try again.";
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 }

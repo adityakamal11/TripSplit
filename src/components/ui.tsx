@@ -148,7 +148,9 @@ export function Sheet({
         )}
       >
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-          <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
+          <h2 id={titleId} className="text-lg font-semibold">
+            {title}
+          </h2>
           <button className="btn-ghost -mr-2 h-9 w-9 !p-0" onClick={onClose} aria-label="Close">
             <X className="h-5 w-5" />
           </button>
@@ -205,5 +207,9 @@ export function Field({ label, children, hint }: { label: string; children: Reac
 
 export function ErrorBox({ message }: { message: string | null }) {
   if (!message) return null;
-  return <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{message}</div>;
+  return (
+    <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">
+      {message}
+    </div>
+  );
 }

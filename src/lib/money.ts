@@ -37,9 +37,7 @@ export function isEligible(member: Pick<Member, "joinedAt" | "leftAt">, spentOn:
 
 /** Stable member ordering used everywhere a tie must be broken (join time, then id). */
 export function sortMembers<T extends Pick<Member, "id" | "joinedAt">>(members: T[]): T[] {
-  return [...members].sort((a, b) =>
-    a.joinedAt === b.joinedAt ? (a.id < b.id ? -1 : a.id > b.id ? 1 : 0) : a.joinedAt < b.joinedAt ? -1 : 1,
-  );
+  return [...members].sort((a, b) => (a.joinedAt === b.joinedAt ? (a.id < b.id ? -1 : a.id > b.id ? 1 : 0) : a.joinedAt < b.joinedAt ? -1 : 1));
 }
 
 /** Members who are charged by default for an expense on the given day. */
@@ -69,10 +67,7 @@ export function splitEqual(total: number, ids: string[]): Map<string, number> {
 }
 
 /** Per-member share of one expense, in minor units. Sums exactly to `expense.amount`. */
-export function computeShares(
-  expense: Pick<Expense, "amount" | "splitType" | "participants">,
-  memberOrder?: string[],
-): Map<string, number> {
+export function computeShares(expense: Pick<Expense, "amount" | "splitType" | "participants">, memberOrder?: string[]): Map<string, number> {
   if (expense.splitType === "exact") {
     const out = new Map<string, number>();
     for (const p of expense.participants) out.set(p.memberId, (out.get(p.memberId) ?? 0) + (p.amount ?? 0));
@@ -101,12 +96,7 @@ export interface ExpenseInput {
  * Validates an expense. `isAdmin` controls whether the late-joiner rule may be overridden:
  * only the trip admin may explicitly include someone on a day they were not on the trip.
  */
-export function validateExpense(
-  input: ExpenseInput,
-  members: Member[],
-  timeZone: string,
-  isAdmin: boolean,
-): string[] {
+export function validateExpense(input: ExpenseInput, members: Member[], timeZone: string, isAdmin: boolean): string[] {
   const errors: string[] = [];
   const byId = new Map(members.map((m) => [m.id, m]));
   if (!input.title?.trim()) errors.push("Title is required.");
@@ -125,9 +115,7 @@ export function validateExpense(
       continue;
     }
     if (input.kind !== "settlement" && !isAdmin && !isEligible(m, input.spentOn, timeZone)) {
-      errors.push(
-        `${m.name} was not on the trip on ${input.spentOn}. Only the trip admin can include them in this expense.`,
-      );
+      errors.push(`${m.name} was not on the trip on ${input.spentOn}. Only the trip admin can include them in this expense.`);
     }
   }
   if (input.splitType === "exact") {

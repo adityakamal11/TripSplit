@@ -16,12 +16,10 @@ const globalForDb = globalThis as unknown as { __tripsplitDb?: Promise<Db> };
 
 export function getDb(): Promise<Db> {
   if (!globalForDb.__tripsplitDb) {
-    globalForDb.__tripsplitDb = (process.env.DATABASE_URL ? connectPostgres(process.env.DATABASE_URL) : connectPglite()).catch(
-      (err) => {
-        globalForDb.__tripsplitDb = undefined; // retry on next request
-        throw err;
-      },
-    );
+    globalForDb.__tripsplitDb = (process.env.DATABASE_URL ? connectPostgres(process.env.DATABASE_URL) : connectPglite()).catch((err) => {
+      globalForDb.__tripsplitDb = undefined; // retry on next request
+      throw err;
+    });
   }
   return globalForDb.__tripsplitDb;
 }

@@ -11,15 +11,18 @@ export function Donut({ data, currency, center }: { data: { label: string; value
   const total = data.reduce((s, d) => s + d.value, 0) || 1;
   const R = 70;
   const C = 2 * Math.PI * R;
-  let offset = 0;
+  // Arc length of each slice and where it starts along the circle, computed up front (no mutation in render).
+  const lengths = data.map((d) => (d.value / total) * C);
+  const offsets = lengths.map((_, i) => lengths.slice(0, i).reduce((s, l) => s + l, 0));
   const active = hover != null ? data[hover] : null;
   return (
     <div className="flex flex-col items-center gap-5 sm:flex-row">
       <svg viewBox="0 0 200 200" className="h-48 w-48 shrink-0 -rotate-90" role="img" aria-label="Spending by category">
         <circle cx="100" cy="100" r={R} fill="none" stroke="#f1f5f9" strokeWidth="26" />
         {data.map((d, i) => {
-          const len = (d.value / total) * C;
-          const el = (
+          const len = lengths[i];
+          const offset = offsets[i];
+          return (
             <circle
               key={d.label}
               cx="100"
@@ -35,8 +38,6 @@ export function Donut({ data, currency, center }: { data: { label: string; value
               onMouseLeave={() => setHover(null)}
             />
           );
-          offset += len;
-          return el;
         })}
         <g className="rotate-90" style={{ transformOrigin: "100px 100px" }}>
           <text x="100" y="94" textAnchor="middle" className="fill-slate-500 text-[11px]">
@@ -99,13 +100,7 @@ export function DayBars({ data, currency, startDate }: { data: { day: string; am
   );
 }
 
-export function PaidVsConsumed({
-  rows,
-  currency,
-}: {
-  rows: { name: string; color: string; paid: number; consumed: number }[];
-  currency: string;
-}) {
+export function PaidVsConsumed({ rows, currency }: { rows: { name: string; color: string; paid: number; consumed: number }[]; currency: string }) {
   const max = Math.max(1, ...rows.flatMap((r) => [r.paid, r.consumed]));
   return (
     <div>

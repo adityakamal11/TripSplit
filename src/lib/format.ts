@@ -22,9 +22,8 @@ export function formatMoney(minor: number, currency: string, opts: { compact?: b
 export function currencySymbol(currency: string): string {
   try {
     return (
-      new Intl.NumberFormat("en-IN", { style: "currency", currency, currencyDisplay: "narrowSymbol" })
-        .formatToParts(0)
-        .find((p) => p.type === "currency")?.value ?? currency
+      new Intl.NumberFormat("en-IN", { style: "currency", currency, currencyDisplay: "narrowSymbol" }).formatToParts(0).find((p) => p.type === "currency")
+        ?.value ?? currency
     );
   } catch {
     return currency;

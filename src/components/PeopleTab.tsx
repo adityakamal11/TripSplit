@@ -184,10 +184,7 @@ function MemberSheet({ member, onClose }: { member: Member; onClose: () => void 
               run({ upiId: upiId.trim() || null }, upiId.trim() ? "UPI ID saved" : "UPI ID removed");
             }}
           >
-            <Field
-              label="UPI ID"
-              hint={upiOk ? "Optional. Lets others pay with one tap from the Settle tab." : undefined}
-            >
+            <Field label="UPI ID" hint={upiOk ? "Optional. Lets others pay with one tap from the Settle tab." : undefined}>
               <div className="flex gap-2">
                 <input
                   className={cx("input font-mono", !upiOk && "border-rose-400")}
@@ -203,7 +200,9 @@ function MemberSheet({ member, onClose }: { member: Member; onClose: () => void 
                   Save
                 </button>
               </div>
-              {!upiOk && <span className="mt-1 block text-xs text-rose-600">That doesn&apos;t look right. A UPI ID looks like name@bank, e.g. riya@okaxis.</span>}
+              {!upiOk && (
+                <span className="mt-1 block text-xs text-rose-600">That doesn&apos;t look right. A UPI ID looks like name@bank, e.g. riya@okaxis.</span>
+              )}
             </Field>
           </form>
         )}

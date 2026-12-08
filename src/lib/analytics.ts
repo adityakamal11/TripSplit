@@ -35,11 +35,7 @@ export function daysBetween(from: string, to: string): string[] {
   return out;
 }
 
-export function analyzeTrip(
-  members: Member[],
-  expenses: Expense[],
-  range?: { startDate: string; endDate: string },
-): TripAnalysis {
+export function analyzeTrip(members: Member[], expenses: Expense[], range?: { startDate: string; endDate: string }): TripAnalysis {
   const order = sortMembers(members).map((m) => m.id);
   const spending = expenses.filter((e) => e.kind !== "settlement");
 

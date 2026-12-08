@@ -16,10 +16,7 @@ export function OverviewTab() {
   const days = useMemo(() => daysBetween(trip.startDate, trip.endDate), [trip.startDate, trip.endDate]);
   const [asOf, setAsOf] = useState<string>("now");
 
-  const balances = useMemo(
-    () => computeBalances(state.members, expenses, asOf === "now" ? undefined : asOf),
-    [state.members, expenses, asOf],
-  );
+  const balances = useMemo(() => computeBalances(state.members, expenses, asOf === "now" ? undefined : asOf), [state.members, expenses, asOf]);
   const transfers = useMemo(() => settle(balances), [balances]);
   const spending = expenses.filter((e) => e.kind !== "settlement");
   const total = spending.reduce((s, e) => s + e.amount, 0);
@@ -38,7 +35,12 @@ export function OverviewTab() {
   return (
     <div className="grid gap-4 lg:grid-cols-3">
       <div className="grid grid-cols-2 gap-3 lg:col-span-3 lg:grid-cols-4">
-        <Stat icon={Wallet} label="Group spend" value={formatMoney(total, cur)} sub={todayTotal ? `${formatMoney(todayTotal, cur)} today` : `${spending.length} expenses`} />
+        <Stat
+          icon={Wallet}
+          label="Group spend"
+          value={formatMoney(total, cur)}
+          sub={todayTotal ? `${formatMoney(todayTotal, cur)} today` : `${spending.length} expenses`}
+        />
         <Stat icon={Receipt} label="Your share" value={formatMoney(myShare, cur)} sub="what you've consumed" />
         <Stat
           icon={myNet >= 0 ? TrendingUp : TrendingDown}
@@ -50,7 +52,7 @@ export function OverviewTab() {
         <Stat
           icon={MapPin}
           label={dayNo >= 1 && dayNo <= tripDays ? `Day ${dayNo} of ${tripDays}` : dayNo < 1 ? "Starts in" : "Trip ended"}
-          value={dayNo < 1 ? `${1 - dayNo} day${1 - dayNo === 1 ? "" : "s"}` : nextIdx >= 0 ? stops[nextIdx].name : stops[stops.length - 1]?.name ?? "-"}
+          value={dayNo < 1 ? `${1 - dayNo} day${1 - dayNo === 1 ? "" : "s"}` : nextIdx >= 0 ? stops[nextIdx].name : (stops[stops.length - 1]?.name ?? "-")}
           sub={dayNo < 1 ? formatDay(trip.startDate, true) : nextIdx >= 0 ? (nextIdx === 0 ? "starting point" : "current / next stop") : "final stop"}
         />
       </div>
@@ -67,7 +69,10 @@ export function OverviewTab() {
           </div>
           <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100">
             <div
-              className={cx("h-full rounded-full transition-all", total > trip.budget ? "bg-rose-500" : total > trip.budget * 0.85 ? "bg-amber-500" : "bg-brand-500")}
+              className={cx(
+                "h-full rounded-full transition-all",
+                total > trip.budget ? "bg-rose-500" : total > trip.budget * 0.85 ? "bg-amber-500" : "bg-brand-500",
+              )}
               style={{ width: `${Math.min(100, (total / trip.budget) * 100)}%` }}
             />
           </div>
@@ -153,7 +158,12 @@ export function OverviewTab() {
             return (
               <li key={s.id} className="relative pb-3 pl-6 last:pb-0">
                 {i < stops.length - 1 && <span className="absolute top-3 left-[7px] h-full w-0.5 bg-slate-200" />}
-                <span className={cx("absolute top-1 left-0 h-4 w-4 rounded-full border-2", passed ? "border-brand-600 bg-brand-600" : i === nextIdx ? "border-accent-500 bg-white" : "border-slate-300 bg-white")} />
+                <span
+                  className={cx(
+                    "absolute top-1 left-0 h-4 w-4 rounded-full border-2",
+                    passed ? "border-brand-600 bg-brand-600" : i === nextIdx ? "border-accent-500 bg-white" : "border-slate-300 bg-white",
+                  )}
+                />
                 <p className="text-sm font-medium">{s.name}</p>
                 <p className="text-xs text-slate-500">{formatLocalDateTime(s.arriveAt ?? s.departAt) || "No time set"}</p>
                 {Mode && (
@@ -192,25 +202,20 @@ export function OverviewTab() {
   );
 }
 
-function Stat({
-  icon: Icon,
-  label,
-  value,
-  sub,
-  tone,
-}: {
-  icon: typeof Wallet;
-  label: string;
-  value: string;
-  sub: string;
-  tone?: "pos" | "neg";
-}) {
+function Stat({ icon: Icon, label, value, sub, tone }: { icon: typeof Wallet; label: string; value: string; sub: string; tone?: "pos" | "neg" }) {
   return (
     <div className="card p-4">
       <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
         <Icon className="h-3.5 w-3.5" /> {label}
       </p>
-      <p className={cx("mt-1.5 truncate text-xl font-bold tabular-nums sm:text-2xl", tone === "pos" ? "text-pos" : tone === "neg" ? "text-neg" : "text-slate-900")}>{value}</p>
+      <p
+        className={cx(
+          "mt-1.5 truncate text-xl font-bold tabular-nums sm:text-2xl",
+          tone === "pos" ? "text-pos" : tone === "neg" ? "text-neg" : "text-slate-900",
+        )}
+      >
+        {value}
+      </p>
       <p className="truncate text-xs text-slate-500">{sub}</p>
     </div>
   );

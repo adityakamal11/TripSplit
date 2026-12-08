@@ -54,7 +54,9 @@ export function RouteTab() {
             (hasCoords ? (
               <RouteMap stops={stops} />
             ) : (
-              <p className="px-4 pb-4 text-sm text-slate-500">The map appears once at least two stops are found on the map. Try a well-known place name, e.g. “Jaipur”.</p>
+              <p className="px-4 pb-4 text-sm text-slate-500">
+                The map appears once at least two stops are found on the map. Try a well-known place name, e.g. “Jaipur”.
+              </p>
             ))}
         </div>
       </div>
@@ -63,9 +65,7 @@ export function RouteTab() {
         <div className="mb-3 flex items-center justify-between">
           <div>
             <h2 className="font-semibold">Itinerary</h2>
-            <p className="text-xs text-slate-500">
-              {stops.length} stops · shared with everyone on the trip
-            </p>
+            <p className="text-xs text-slate-500">{stops.length} stops · shared with everyone on the trip</p>
           </div>
           {!closed && (
             <button className="btn-outline h-9 px-3" onClick={() => setEditing({ stop: null, afterId: stops[stops.length - 2]?.id ?? null })}>
@@ -146,7 +146,13 @@ export function RouteTab() {
                 </div>
 
                 {!isLast && (
-                  <Leg stop={s} next={stops[i + 1]} onMode={(m) => setMode(s, m)} onInsert={() => setEditing({ stop: null, afterId: s.id })} disabled={closed} />
+                  <Leg
+                    stop={s}
+                    next={stops[i + 1]}
+                    onMode={(m) => setMode(s, m)}
+                    onInsert={() => setEditing({ stop: null, afterId: s.id })}
+                    disabled={closed}
+                  />
                 )}
               </li>
             );
@@ -249,7 +255,13 @@ function StopSheet({ stop, afterId, onClose }: { stop: Stop | null; afterId: str
         </div>
         {dur && <p className="-mt-2 text-xs text-slate-500">Duration of stay: {dur}</p>}
         <Field label="Notes">
-          <textarea className="input min-h-20" maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Hotel, things to do, meeting point..." />
+          <textarea
+            className="input min-h-20"
+            maxLength={1000}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Hotel, things to do, meeting point..."
+          />
         </Field>
         <ErrorBox message={error} />
         <button className="btn-primary py-3" disabled={busy}>

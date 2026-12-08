@@ -37,7 +37,10 @@ describe("splitEqual / rounding", () => {
   it("always adds up exactly to the total", () => {
     for (const total of [1, 2, 100, 1000, 9999, 100_001, 123_456_789]) {
       for (let n = 1; n <= 13; n++) {
-        const s = splitEqual(total, Array.from({ length: n }, (_, i) => `m${i}`));
+        const s = splitEqual(
+          total,
+          Array.from({ length: n }, (_, i) => `m${i}`),
+        );
         expect(sum(s)).toBe(total);
         const vals = [...s.values()];
         expect(Math.max(...vals) - Math.min(...vals)).toBeLessThanOrEqual(1);
@@ -88,11 +91,35 @@ describe("validation", () => {
   const b = member("b", "2026-01-01T00:00:00Z");
   const base = { title: "T", amount: 1000, category: "food", spentOn: "2026-01-02", paidBy: "a", splitType: "exact" };
   it("rejects exact splits that don't add up", () => {
-    const errs = validateExpense({ ...base, participants: [{ memberId: "a", amount: 400 }, { memberId: "b", amount: 500 }] }, [a, b], TZ, false);
+    const errs = validateExpense(
+      {
+        ...base,
+        participants: [
+          { memberId: "a", amount: 400 },
+          { memberId: "b", amount: 500 },
+        ],
+      },
+      [a, b],
+      TZ,
+      false,
+    );
     expect(errs.join()).toMatch(/add up/);
   });
   it("accepts exact splits that add up", () => {
-    expect(validateExpense({ ...base, participants: [{ memberId: "a", amount: 400 }, { memberId: "b", amount: 600 }] }, [a, b], TZ, false)).toEqual([]);
+    expect(
+      validateExpense(
+        {
+          ...base,
+          participants: [
+            { memberId: "a", amount: 400 },
+            { memberId: "b", amount: 600 },
+          ],
+        },
+        [a, b],
+        TZ,
+        false,
+      ),
+    ).toEqual([]);
   });
   it("rejects zero / negative / fractional amounts", () => {
     for (const amount of [0, -5, 10.5]) {
@@ -132,7 +159,13 @@ describe("balances", () => {
 
 describe("settlement", () => {
   it("cancels circular debts entirely", () => {
-    expect(settle([{ memberId: "a", net: 0 }, { memberId: "b", net: 0 }, { memberId: "c", net: 0 }])).toEqual([]);
+    expect(
+      settle([
+        { memberId: "a", net: 0 },
+        { memberId: "b", net: 0 },
+        { memberId: "c", net: 0 },
+      ]),
+    ).toEqual([]);
     // A owes B 100, B owes C 100, C owes A 100 -> nets are all zero
     const [a, b, c] = ["a", "b", "c"].map((id) => member(id, "2026-01-01T00:00:00Z"));
     const es = [
@@ -156,7 +189,7 @@ describe("settlement", () => {
   });
   it("settles random groups exactly with at most n-1 transfers", () => {
     let rnd = 42;
-    const rand = () => ((rnd = (rnd * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+    const rand = () => (rnd = (rnd * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;
     for (let round = 0; round < 200; round++) {
       const n = 2 + Math.floor(rand() * 10);
       const nets = Array.from({ length: n }, () => Math.floor(rand() * 20000) - 10000);
@@ -191,9 +224,24 @@ describe("sample scenario: Rajasthan trip", () => {
   const neha = member("neha", "2026-12-04T11:00:00+05:30");
   const members = [aman, riya, karan, neha];
   const es = [
-    expense({ title: "Jaipur hotel", amount: 9000_00, category: "stay", isPlanned: true, paidBy: "aman", spentOn: "2026-12-01", participants: ids("aman", "riya", "karan") }),
+    expense({
+      title: "Jaipur hotel",
+      amount: 9000_00,
+      category: "stay",
+      isPlanned: true,
+      paidBy: "aman",
+      spentOn: "2026-12-01",
+      participants: ids("aman", "riya", "karan"),
+    }),
     expense({ title: "Dinner", amount: 2400_00, paidBy: "riya", spentOn: "2026-12-02", participants: ids("aman", "riya", "karan") }),
-    expense({ title: "Scooter", amount: 1200_00, category: "transport", paidBy: "karan", spentOn: "2026-12-04", participants: ids("aman", "riya", "karan", "neha") }),
+    expense({
+      title: "Scooter",
+      amount: 1200_00,
+      category: "transport",
+      paidBy: "karan",
+      spentOn: "2026-12-04",
+      participants: ids("aman", "riya", "karan", "neha"),
+    }),
   ];
   it("Neha is only charged for the scooter", () => {
     const a = analyzeTrip(members, es, { startDate: "2026-12-01", endDate: "2026-12-06" });
